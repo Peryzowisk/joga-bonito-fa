@@ -1291,34 +1291,40 @@
       const match = w?.matches.find(m => m.home === 'Joga Bonito' || m.away === 'Joga Bonito');
       return w && match ? { week:w, match } : null;
     }
-    function getMatchRSVPs(match, week) {
-      return JogaRecords.responseMap(matchRSVPsById, matchRSVPs, match, week, players);
+    function findFixtureById(id) {
+      for (const week of scheduleData) for (const match of (week.matches || []))
+        if (match.id === id) return {week,match};
+      return null;
     }
-    async function setPlayerRSVP(week, playerId, status) {
-      if (!['going', 'maybe', 'no', 'unanswered'].includes(status)) return;
+    function getMatchRSVPs(match,week) {
+      return JogaRecords.responseMap(matchRSVPsById,matchRSVPs,match,week,players);
+    }
+    async function setPlayerRSVP(matchId,playerId,status) {
+      if (!['going','maybe','no','unanswered'].includes(status)) return;
       if (!authUser) { showToast('Log in first.'); openModal('modal-admin-pin'); return; }
       if (!isAdminAuthenticated && (authState === 'loading' || linkedPlayerId === null ||
           String(playerId) !== linkedPlayerId)) {
-        showToast('Only your own availability can be updated.'); return;
+        showToast('You can update only your own availability.'); return;
       }
-      const fixture = matchForWeek(week);
-      if (!fixture?.match.id) { showToast('Fixture unavailable.'); return; }
-      await saveRemote('matchRSVPs/' + fixture.match.id + '/' + playerId, status,
-        'Availability saved for Week ' + week + '.', () => {
-          renderDashboardRSVPTracker(); renderHubFixtures();
-          if (activeTab === 'tactics') renderTacticsBoardForMatch();
-        });
+      const fixture = findFixtureById(matchId);
+      if (!fixture || !JogaRecords.matchById(serverCache.scheduleData,matchId)) {
+        showToast('Coach must save stable fixture IDs before RSVPs can change.'); return;
+      }
+      await saveRemote('matchRSVPs/'+matchId+'/'+playerId,status,'Availability saved.',()=>{
+        renderDashboardRSVPTracker();renderHubFixtures();
+        if(activeTab==='tactics')renderTacticsBoardForMatch();
+      });
     }
     async function migrateFixtureIds() {
-      if (!isAdminAuthenticated) { showToast('Coach access required.'); return; }
-      if (!confirm('Assign stable IDs to scheduled matches? Existing weekly RSVPs are preserved.')) return;
+      if(!isAdminAuthenticated) {showToast('Coach access required.');return;}
+      if(!confirm('Persist stable IDs for each match? Existing scores and RSVPs remain unchanged.'))return;
       try {
-        const result = await window.fbTransaction('scheduleData', current => {
-          if (!current) return;
+        const result=await window.fbTransaction('scheduleData',current=>{
+          if(!current)return;
           return JogaRecords.assignMatchIds(current);
         });
-        showToast(result.committed ? 'Stable match IDs saved.' : 'Migration did not commit.');
-      } catch (e) { showToast('Migration failed: ' + friendlyError(e)); }
+        showToast(result.committed?'Match IDs saved.':'Schedule migration cancelled.');
+      }catch(e){showToast('Migration failed: '+friendlyError(e));}
     }
 
     function renderDashboardRSVPTracker() {
@@ -1363,9 +1369,10 @@
                     <span class="font-bold text-white truncate max-w-[100px]">${esc(p.name)}</span>
                     <div class="flex items-center gap-1">
                       ${pStatus === 'unanswered' ? '<span class="text-[9px] font-bold text-slate-400 mr-1">No reply</span>' : ''}
-                      <button onclick="setPlayerRSVP(${week}, ${p.id}, 'going')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">In</button>
-                      <button onclick="setPlayerRSVP(${week}, ${p.id}, 'maybe')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">?</button>
-                      <button onclick="setPlayerRSVP(${week}, ${p.id}, 'no')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">Out</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'going')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">In</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'maybe')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">?</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'no')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">Out</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'unanswered')" title="No response" class="px-1.5 py-0.5 rounded font-bold text-[10px] ${pStatus === 'unanswered' ? 'bg-slate-600 text-white' : 'bg-slate-800 text-slate-400'}">—</button>
                     </div>
                   </div>
                 `;
@@ -1566,7 +1573,8 @@ function computeStandings() {
 
     function getOrCreateTacticsState(week) {
       if (!tacticsState[week]) {
-        const groups = JogaCore.orderPlayersForMatch(players, matchRSVPs[week] || {});
+        const fixture = matchForWeek(week);
+        const groups = JogaCore.orderPlayersForMatch(players, fixture ? getMatchRSVPs(fixture.match,week) : {});
         // Only explicitly confirmed players are automatically eligible to start.
         const starters = groups.going.slice(0, 7);
         while (starters.length < 7) starters.push(null);
@@ -1636,7 +1644,8 @@ function computeStandings() {
     function renderTacticsBoardForMatch() {
       const week = getCurrentTacticsWeek();
       const state = getOrCreateTacticsState(week);
-      const rsvps = matchRSVPs[week] || {};
+      const fixture = matchForWeek(week);
+      const rsvps = fixture ? getMatchRSVPs(fixture.match,week) : {};
       const formKey = document.getElementById('formation-select')?.value || '2-3-1';
       const posList = formationsData[formKey];
 
@@ -1893,9 +1902,10 @@ function renderNextFixture() {
                     <span class="font-bold text-white">${esc(p.name)}</span>
                     <div class="flex items-center gap-1">
                       ${status === 'unanswered' ? '<span class="text-[9px] font-bold text-slate-400">Pending</span>' : ''}
-                      <button onclick="setPlayerRSVP(${w}, ${p.id}, 'going')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">In</button>
-                      <button onclick="setPlayerRSVP(${w}, ${p.id}, 'maybe')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">?</button>
-                      <button onclick="setPlayerRSVP(${w}, ${p.id}, 'no')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Out</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'going')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">In</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'maybe')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">?</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'no')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Out</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'unanswered')" title="No response" class="px-2 py-1 rounded font-bold text-[10px] ${status === 'unanswered' ? 'bg-slate-600 text-white' : 'bg-slate-900 text-slate-400'}">—</button>
                     </div>
                   </div>
                 `;

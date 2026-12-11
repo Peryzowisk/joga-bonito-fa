@@ -588,6 +588,7 @@
   </div>
 
   <script src="./core.js"></script>
+  <script src="./js/records.js"></script>
   <!-- FIREBASE REALTIME DATABASE & APP LOGIC -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -635,7 +636,9 @@
 
     let matchPlayerStats = {};   // filled from the database only
 
-    let matchRSVPs = {};
+    let matchRSVPs = {}; // read-only legacy
+    let matchRSVPsById = {};
+    let savedLineups = {};
 
     let scheduleData = [
       {
@@ -880,6 +883,15 @@
     }
 
     function initRealtimeSync() {
+      listen('matchRSVPs', v => {
+        matchRSVPsById = v || {};
+        renderDashboardRSVPTracker(); renderHubFixtures();
+        if (activeTab === 'tactics') renderTacticsBoardForMatch();
+      });
+      listen('lineups', v => {
+        savedLineups = v || {};
+        if (activeTab === 'tactics') { delete tacticsState[getCurrentTacticsWeek()]; renderTacticsBoardForMatch(); }
+      });
       listen('rsvps', (v) => {
         matchRSVPs = v || {};
         renderDashboardRSVPTracker(); renderHubFixtures();
@@ -887,7 +899,7 @@
       });
       listen('scheduleData', (v) => {
         if (!v) return;
-        scheduleData = asList(v);
+        scheduleData = asList(JogaRecords.assignMatchIds(v));
         renderNextFixture(); renderSchedule(); computeStandings(); renderDashboardRSVPTracker();
         renderHubFixtures(); populateTacticsMatchSelector();
         const issues = JogaCore.validateSchedule(scheduleData, LEAGUE_TEAMS);
@@ -1038,6 +1050,7 @@
 
     // --- Initialization on Load ---
     window.onload = function() {
+      scheduleData = asList(JogaRecords.assignMatchIds(scheduleData));
       recalculatePlayerOverallTotals();
       renderNextFixture(); 
       renderDashboardRSVPTracker();
@@ -1272,21 +1285,41 @@
     }
 
     // --- RSVPs (own availability only; enforced again by database rules) ---
-    async function setPlayerRSVP(week, playerId, status) {
-      if (!authUser) { showToast('Log in to set your availability.'); openModal('modal-admin-pin'); return; }
-      if (!isAdminAuthenticated) {
-        if (authState === 'loading') { showToast('Still signing in... try again in a moment.'); return; }
-        if (linkedPlayerId === null) { showToast('Your account is not linked to a player yet. Ask your coach.'); return; }
-        if (String(playerId) !== linkedPlayerId) { showToast('You can only change your own availability.'); return; }
-      }
-      if (!matchRSVPs[week]) matchRSVPs[week] = {};
-      matchRSVPs[week][playerId] = status;
-      await saveRemote('rsvps/' + week + '/' + playerId, status, 'Availability saved for Week ' + week + '.', () => {
-        renderDashboardRSVPTracker(); renderHubFixtures();
-        if (activeTab === 'tactics') renderTacticsBoardForMatch();
-      });
-    }
 
+    function matchForWeek(week) {
+      const w = scheduleData.find(w => Number(w.week) === Number(week));
+      const match = w?.matches.find(m => m.home === 'Joga Bonito' || m.away === 'Joga Bonito');
+      return w && match ? { week:w, match } : null;
+    }
+    function getMatchRSVPs(match, week) {
+      return JogaRecords.responseMap(matchRSVPsById, matchRSVPs, match, week, players);
+    }
+    async function setPlayerRSVP(week, playerId, status) {
+      if (!['going', 'maybe', 'no', 'unanswered'].includes(status)) return;
+      if (!authUser) { showToast('Log in first.'); openModal('modal-admin-pin'); return; }
+      if (!isAdminAuthenticated && (authState === 'loading' || linkedPlayerId === null ||
+          String(playerId) !== linkedPlayerId)) {
+        showToast('Only your own availability can be updated.'); return;
+      }
+      const fixture = matchForWeek(week);
+      if (!fixture?.match.id) { showToast('Fixture unavailable.'); return; }
+      await saveRemote('matchRSVPs/' + fixture.match.id + '/' + playerId, status,
+        'Availability saved for Week ' + week + '.', () => {
+          renderDashboardRSVPTracker(); renderHubFixtures();
+          if (activeTab === 'tactics') renderTacticsBoardForMatch();
+        });
+    }
+    async function migrateFixtureIds() {
+      if (!isAdminAuthenticated) { showToast('Coach access required.'); return; }
+      if (!confirm('Assign stable IDs to scheduled matches? Existing weekly RSVPs are preserved.')) return;
+      try {
+        const result = await window.fbTransaction('scheduleData', current => {
+          if (!current) return;
+          return JogaRecords.assignMatchIds(current);
+        });
+        showToast(result.committed ? 'Stable match IDs saved.' : 'Migration did not commit.');
+      } catch (e) { showToast('Migration failed: ' + friendlyError(e)); }
+    }
 
     function renderDashboardRSVPTracker() {
       const container = document.getElementById('dashboard-rsvp-list');
@@ -1305,7 +1338,7 @@
         const week = item.week;
         const m = item.match;
         const opponent = m.home === 'Joga Bonito' ? m.away : m.home;
-        const rsvps = matchRSVPs[week] || {};
+        const rsvps = getMatchRSVPs(m, week);
         
         const attendance = JogaCore.summarizeRSVPs(players, rsvps);
         const goingCount = attendance.going;
@@ -1830,7 +1863,7 @@ function renderNextFixture() {
         const m = item.match;
         const opponent = m.home === 'Joga Bonito' ? m.away : m.home;
         const isHome = m.home === 'Joga Bonito';
-        const rsvps = matchRSVPs[w] || {};
+        const rsvps = getMatchRSVPs(m, w);
 
         const attendance = JogaCore.summarizeRSVPs(players, rsvps);
         const goingCount = attendance.going;

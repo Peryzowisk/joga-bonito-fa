@@ -358,6 +358,7 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
+          <span id="lineup-save-status" class="text-xs text-slate-400">Not published</span>
           <!-- Match Selector for RSVPs -->
           <select id="tactics-match-select" onchange="onTacticsMatchChange()" class="bg-slate-950 border border-slate-700 text-xs text-white font-bold rounded-xl px-3 py-2">
             <!-- Populated dynamically -->
@@ -1705,6 +1706,41 @@ function computeStandings() {
       showToast("Pitch sides swapped.");
     }
 
+    async function saveLineup(mode) {
+      if (!isAdminAuthenticated || !authUser) { showToast('Coach access required.'); return; }
+      const week=getCurrentTacticsWeek(), fixture=matchForWeek(week);
+      const id=fixture?.match?.id;
+      if (!id || !JogaRecords.matchById(serverCache.scheduleData,id)) {
+        showToast('Save stable match IDs before saving a lineup.'); return;
+      }
+      if (mode!=='draft' && mode!=='published') return;
+      if (mode==='published' && !confirm('Publish this lineup to all players?')) return;
+      const state=getOrCreateTacticsState(week);
+      const payload={
+        starters:[...state.starters], bench:[...state.bench],
+        formation:state.formation||'2-3-1', orientation:state.orientation||'normal',
+        updatedAt:Date.now(), updatedBy:authUser.uid
+      };
+      if(!JogaRecords.validLineup(payload,players.map(p=>p.id))){
+        showToast('Invalid lineup: check repeated or unknown players.'); return;
+      }
+      const collection=mode==='draft'?'lineupDrafts':'publishedLineups';
+      const known=mode==='draft'?draftLineups[id]:savedLineups[id];
+      const expected=known?.revision||0;
+      try{
+        const result=await window.fbTransaction(collection+'/'+id, current=>{
+          const currentRevision=current?.revision||0;
+          if(currentRevision!==expected) return;
+          return {...payload,revision:currentRevision+1};
+        });
+        if(!result.committed){showToast('Lineup changed in another session. Reload before saving.');return;}
+        dirtyLineupWeeks.delete(week);
+        state.revision=result.snapshot.val().revision;
+        showToast(mode==='draft'?'Private lineup saved.':'Lineup published to players.');
+        renderTacticsBoardForMatch();
+      }catch(e){showToast('Lineup not saved: '+friendlyError(e));}
+    }
+
     function renderTacticsBoardForMatch() {
       const week = getCurrentTacticsWeek();
       const state = getOrCreateTacticsState(week);
@@ -1716,10 +1752,10 @@ function computeStandings() {
       const posList=formationsData[formKey];
 
       const starterCount = state.starters.filter(id => id !== null).length;
-      for(const id of ['save-lineup-btn','publish-lineup-btn','migrate-fixtures-btn']) {
-        const button=document.getElementById(id);
-        if(button)button.classList.toggle('hidden',!isAdminAuthenticated);
-      }
+      document.getElementById('lineup-actions')?.classList.toggle('hidden',!isAdminAuthenticated);
+      const status = document.getElementById('lineup-save-status');
+      if(status) status.textContent=dirtyLineupWeeks.has(week)?'Unsaved changes':
+        savedLineups[fixture?.match?.id]?'Published lineup available':'Not published';
       const counterEl = document.getElementById('tactics-status-counter');
       const warningEl = document.getElementById('tactics-warning-badge');
 

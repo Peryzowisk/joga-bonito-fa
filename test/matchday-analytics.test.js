@@ -46,3 +46,10 @@ test('lineup export preserves role and player when pitch flips',()=>{
   const data=lineupExportData({opponent:'A',date:'01.02.26',time:'7:30 PM'},{formation:'2-3-1',flipped:true,starters:[1,2]},[{role:'GK',x:50,y:88},{role:'FWD',x:50,y:20}],players,'PUBLISHED');
   assert.deepEqual(data.slots.map(s=>[s.role,s.name,s.y]),[['GK','Keeper',12],['FWD','Forward',80]]);
 });
+
+test('lineup export retains actual portrait and zero jersey number',()=>{
+  const data=lineupExportData({opponent:'A',date:'01.02.26',time:'7:30 PM'},{formation:'2-3-1',starters:[1,2],flipped:false},[{role:'GK',x:50,y:88},{role:'FWD',x:50,y:20}],[{id:1,name:'Keeper',number:0,photo:'./assets/avatars/14-taffarel.jpg'},{id:2,name:'Forward',number:'11',photo:'javascript:alert(1)'}],'PUBLISHED');
+  assert.equal(data.slots[0].photo,'./assets/avatars/14-taffarel.jpg');
+  assert.equal(data.slots[0].number,0);
+  assert.equal(data.slots[1].photo,null);
+});

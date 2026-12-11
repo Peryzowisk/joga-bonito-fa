@@ -1,3 +1,4 @@
+import {playerAvatarMarkup} from './player-avatar.js';
 import {RSVP, rsvpStatus, normalizeLineup} from './model.js';
 import {parseMatchDateTime} from './schedule-view.js';
 
@@ -51,7 +52,7 @@ export function renderMatchday({schedule, players, responses, drafts, published,
       ${Object.keys(groups).map(status=>`<div class="bg-slate-950 rounded-xl p-3 border border-slate-800"><p class="font-bold text-xs ${badges[status]}">${RSVP[status]} · ${groups[status].length}</p><p class="text-xs text-slate-300 mt-1 leading-relaxed">${names(groups[status])}</p></div>`).join('')}
       <button onclick="openMatchdayHub()" class="w-full rounded-xl bg-yellow-500 text-slate-950 font-black text-xs py-3">Manage availability</button></section>
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between items-center gap-2"><h3 class="font-black text-white">Starting seven</h3><span class="text-xs text-yellow-400 font-bold">${lineup?esc(lineup.formation):'Pending'}</span></div><p class="text-xs text-slate-400">${label}</p>
-        <div class="space-y-1">${roles.map((pos,i)=>{const p=lineup && players.find(p=>String(p.id)===String(lineup.starters[i])); return `<div class="flex items-center gap-3 bg-slate-950 p-2 rounded-lg"><span class="text-[10px] font-black w-10 text-center rounded-md py-1 ${pos.role==='GK'?'bg-sky-500/20 text-sky-300':'bg-emerald-500/10 text-emerald-300'}">${pos.role}</span><span class="text-xs font-semibold flex-1 ${p?'text-white':'text-slate-500'}">${p?esc(p.name):'Not selected'}</span>${p?`<span class="text-xs ${badges[rsvpStatus(rsvps[p.id])] }">${RSVP[rsvpStatus(rsvps[p.id])]}</span>`:''}</div>`;}).join('')}</div>
+        <div class="space-y-1">${roles.map((pos,i)=>{const p=lineup && players.find(p=>String(p.id)===String(lineup.starters[i])); return `<div class="flex items-center gap-2 bg-slate-950 p-2 rounded-lg min-w-0"><span class="text-[10px] font-black w-8 shrink-0 text-center rounded-md py-1 ${pos.role==='GK'?'bg-sky-500/20 text-sky-300':'bg-emerald-500/10 text-emerald-300'}">${pos.role}</span>${p?playerAvatarMarkup(p,esc,{role:pos.role}):'<span class="player-avatar player-avatar-row player-avatar-empty" aria-hidden="true">–</span>'}<span class="text-xs font-semibold flex-1 min-w-0 break-words ${p?'text-white':'text-slate-500'}">${p?esc(p.name):'Not selected'}</span>${p?`<span class="text-[10px] shrink-0 ${badges[rsvpStatus(rsvps[p.id])] }">${RSVP[rsvpStatus(rsvps[p.id])]}</span>`:''}</div>`;}).join('')}</div>
         <button onclick="openMatchdayTactics()" class="w-full rounded-xl bg-slate-800 text-white font-bold text-xs py-3">Open tactics board</button>
       </section>
     </div>`;

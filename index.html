@@ -358,10 +358,6 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-          <div id="lineup-actions" class="hidden flex-wrap gap-2 items-center">
-            <button onclick="saveLineup('draft')" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold">Save Lineup</button>
-            <button onclick="saveLineup('published')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Publish Lineup</button>
-          </div>
           <!-- Match Selector for RSVPs -->
           <select id="tactics-match-select" onchange="onTacticsMatchChange()" class="bg-slate-950 border border-slate-700 text-xs text-white font-bold rounded-xl px-3 py-2">
             <!-- Populated dynamically -->
@@ -1657,6 +1653,36 @@ function computeStandings() {
       saveTacticsStateSnapshot(week);
       getOrCreateTacticsState(week).formation=formKey;
       renderTacticsBoardForMatch();
+    }
+
+
+    async function saveTacticsLineup(publish) {
+      if (!isAdminAuthenticated) { showToast('Coach login required.'); return; }
+      const fixture=matchForWeek(getCurrentTacticsWeek());
+      const id=fixture?.match?.id;
+      if (!id || !JogaRecords.matchById(serverCache.scheduleData,id)) {
+        showToast('Activate match IDs before saving a lineup.'); return;
+      }
+      const state=getOrCreateTacticsState(getCurrentTacticsWeek());
+      const payload={ starters:[...state.starters], bench:[...state.bench],
+        formation:state.formation || '2-3-1', orientation:state.orientation || 'normal' };
+      if(!JogaRecords.validLineup(payload,players.map(p=>p.id))) {
+        showToast('Lineup contains duplicate or unknown players.'); return;
+      }
+      const path=(publish?'publishedLineups/':'lineupDrafts/')+id;
+      const expected=(publish?savedLineups:draftLineups)[id]?.revision || 0;
+      let conflict=false;
+      try {
+        const result=await window.fbTransaction(path,current=>{
+          const revision=current?.revision||0;
+          if(revision!==expected){conflict=true;return;}
+          return {...payload,revision:revision+1,updatedAt:Date.now()};
+        });
+        if(!result.committed){showToast(conflict?'Lineup changed elsewhere; reload to review.':'Lineup not saved.');return;}
+        state.revision=result.snapshot.val().revision;
+        dirtyLineupWeeks.delete(getCurrentTacticsWeek());
+        showToast(publish?'Lineup published.':'Private draft saved.');
+      }catch(e){showToast('Lineup not saved: '+friendlyError(e));}
     }
 
     function resetTacticsBoard() {

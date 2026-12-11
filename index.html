@@ -273,7 +273,7 @@
           <h2 class="text-xl font-black text-white flex items-center gap-2">
             <i class="fa-solid fa-trophy text-yellow-400"></i> Division Standings & Tiebreakers
           </h2>
-          <p class="text-xs text-slate-400 mt-1">Automatically computed from entered results (Win = 3pts, Tie = 1pt, Loss = 0pts). All 12 teams are in one table.</p>
+          <p class="text-xs text-slate-400 mt-1">Computed from valid results dated today or earlier. Future scores and incomplete results are excluded.</p>
         </div>
         <span class="text-xs bg-yellow-400/10 text-yellow-400 font-bold px-3 py-1.5 rounded-lg border border-yellow-400/20">
           <i class="fa-solid fa-circle-info"></i> Updated within 2 days of match night
@@ -587,6 +587,7 @@
     <span id="toast-msg">Action completed successfully!</span>
   </div>
 
+  <script src="./core.js"></script>
   <!-- FIREBASE REALTIME DATABASE & APP LOGIC -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -638,11 +639,6 @@
       { id: 7, name: "Roberto Firmino", position: "FWD", number: "9", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=RF" },
       { id: 8, name: "Casemiro", position: "MID", number: "5", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=C5" },
       { id: 9, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-      { id: 10, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-      { id: 11, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-      { id: 12, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-      { id: 13, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-      { id: 14, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" }
     ];
 
     let matchPlayerStats = {};   // filled from the database only
@@ -785,30 +781,30 @@
       {
         week: 13, date: "02.09.27", note: "Weather Buffer (4 games per night)",
         matches: [
-          { slot: 1, time: "5:30 PM", home: "Guardians U18B", away: "JV Team", homeScore: 2, awayScore: 1, isCross: false },
-          { slot: 2, time: "6:30 PM", home: "Sharknado", away: "Left Bench FC", homeScore: 3, awayScore: 1, isCross: false },
-          { slot: 3, time: "7:30 PM", home: "Poskin Jets", away: "RLCF B", homeScore: 4, awayScore: 1, isCross: false },
-          { slot: 4, time: "8:30 PM", home: "Rice Lake CF", away: "The MonSTARS (VSA)", homeScore: 3, awayScore: 0, isCross: false }
+          { slot: 1, time: "5:30 PM", home: "Guardians U18B", away: "JV Team", isCross: false },
+          { slot: 2, time: "6:30 PM", home: "Sharknado", away: "Left Bench FC", isCross: false },
+          { slot: 3, time: "7:30 PM", home: "Poskin Jets", away: "RLCF B", isCross: false },
+          { slot: 4, time: "8:30 PM", home: "Rice Lake CF", away: "The MonSTARS (VSA)", isCross: false }
         ],
         byes: ["Beercelona", "Wrexham A.F.C.", "Dangerous Noodlez", "Joga Bonito"]
       },
       {
         week: 14, date: "02.16.27", note: "Weather Buffer • Cross-Division Matchup (*)",
         matches: [
-          { slot: 1, time: "5:30 PM", home: "Guardians U18B", away: "Dangerous Noodlez", homeScore: 1, awayScore: 3, isCross: false },
-          { slot: 2, time: "6:30 PM", home: "Beercelona", away: "RLCF B", homeScore: 5, awayScore: 0, isCross: false },
-          { slot: 3, time: "7:30 PM", home: "Wrexham A.F.C.", away: "The MonSTARS (VSA)", homeScore: 2, awayScore: 1, isCross: false },
-          { slot: 4, time: "8:30 PM", home: "Sharknado", away: "Joga Bonito", homeScore: 1, awayScore: 3, isCross: false }
+          { slot: 1, time: "5:30 PM", home: "Guardians U18B", away: "Dangerous Noodlez", isCross: false },
+          { slot: 2, time: "6:30 PM", home: "Beercelona", away: "RLCF B", isCross: false },
+          { slot: 3, time: "7:30 PM", home: "Wrexham A.F.C.", away: "The MonSTARS (VSA)", isCross: false },
+          { slot: 4, time: "8:30 PM", home: "Sharknado", away: "Joga Bonito", isCross: false }
         ],
         byes: ["Rice Lake CF", "Poskin Jets", "JV Team", "Left Bench FC"]
       },
       {
         week: 15, date: "02.23.27", note: "Weather Buffer • Cross-Division Matchup (*)",
         matches: [
-          { slot: 1, time: "5:30 PM", home: "Rice Lake CF", away: "Left Bench FC", homeScore: 4, awayScore: 1, isCross: false },
-          { slot: 2, time: "6:30 PM", home: "Beercelona", away: "JV Team", homeScore: 3, awayScore: 1, isCross: false },
-          { slot: 3, time: "7:30 PM", home: "Wrexham A.F.C.", away: "Joga Bonito", homeScore: 2, awayScore: 2, isCross: false },
-          { slot: 4, time: "8:30 PM", home: "Poskin Jets", away: "Dangerous Noodlez", homeScore: 1, awayScore: 2, isCross: false }
+          { slot: 1, time: "5:30 PM", home: "Rice Lake CF", away: "Left Bench FC", isCross: false },
+          { slot: 2, time: "6:30 PM", home: "Beercelona", away: "JV Team", isCross: false },
+          { slot: 3, time: "7:30 PM", home: "Wrexham A.F.C.", away: "Joga Bonito", isCross: false },
+          { slot: 4, time: "8:30 PM", home: "Poskin Jets", away: "Dangerous Noodlez", isCross: false }
         ],
         byes: ["Guardians U18B", "Sharknado", "RLCF B", "The MonSTARS (VSA)"]
       }
@@ -901,11 +897,15 @@
         if (!v) return;
         scheduleData = asList(v);
         renderNextFixture(); renderSchedule(); computeStandings(); renderDashboardRSVPTracker();
+        renderHubFixtures(); populateTacticsMatchSelector();
+        const issues = JogaCore.validateSchedule(scheduleData, LEAGUE_TEAMS);
+        if (issues.length) console.warn('Schedule validation:', issues);
       });
       listen('players', (v) => {
         if (!v) return;
         players = asList(v);
         recalculatePlayerOverallTotals(); renderAuthUI();
+        renderDashboardRSVPTracker(); renderHubFixtures();
       });
       listen('matchPlayerStats', (v) => { matchPlayerStats = v || {}; recalculatePlayerOverallTotals(); });
     }
@@ -1312,11 +1312,8 @@
         const opponent = m.home === 'Joga Bonito' ? m.away : m.home;
         const rsvps = matchRSVPs[week] || {};
         
-        let goingCount = 0;
-        players.forEach(p => {
-          const stat = rsvps[p.id];
-          if (stat === 'going' || !stat) goingCount++;
-        });
+        const attendance = JogaCore.summarizeRSVPs(players, rsvps);
+        const goingCount = attendance.going;
 
         return `
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
@@ -1326,17 +1323,18 @@
                 <h4 class="text-sm font-black text-white mt-1">Joga Bonito vs ${esc(opponent)}</h4>
               </div>
               <span class="text-xs bg-emerald-500/10 text-emerald-400 font-bold px-2.5 py-1 rounded-lg border border-emerald-500/20">
-                <i class="fa-solid fa-users"></i> Going: ${goingCount} / 7+
+                <i class="fa-solid fa-users"></i> Confirmed: ${goingCount} · Pending: ${attendance.unanswered}
               </span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
               ${players.map(p => {
-                const pStatus = rsvps[p.id] || 'going';
+                const pStatus = JogaCore.rsvpStatus(rsvps[p.id]);
                 return `
                   <div class="bg-slate-900 border border-slate-800 p-2 rounded-xl flex items-center justify-between text-xs">
                     <span class="font-bold text-white truncate max-w-[100px]">${esc(p.name)}</span>
                     <div class="flex items-center gap-1">
+                      ${pStatus === 'unanswered' ? '<span class="text-[9px] font-bold text-slate-400 mr-1">No reply</span>' : ''}
                       <button onclick="setPlayerRSVP(${week}, ${p.id}, 'going')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">In</button>
                       <button onclick="setPlayerRSVP(${week}, ${p.id}, 'maybe')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">?</button>
                       <button onclick="setPlayerRSVP(${week}, ${p.id}, 'no')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">Out</button>
@@ -1414,13 +1412,24 @@
     function updateMatchScore(weekNum, slotNum, homeScoreVal, awayScoreVal) {
       verifyAdminAction(() => {
         const weekObj = scheduleData.find(w => w.week === weekNum);
-        if (!weekObj) return;
-        const matchObj = weekObj.matches.find(m => m.slot === slotNum);
+        const matchObj = weekObj?.matches.find(m => m.slot === slotNum);
         if (!matchObj) return;
-
-        matchObj.homeScore = (homeScoreVal === '' || homeScoreVal == null) ? null : (parseInt(homeScoreVal) || 0);
-        matchObj.awayScore = (awayScoreVal === '' || awayScoreVal == null) ? null : (parseInt(awayScoreVal) || 0);
-
+        let homeScore, awayScore;
+        try {
+          homeScore = JogaCore.validatedScoreInput(homeScoreVal);
+          awayScore = JogaCore.validatedScoreInput(awayScoreVal);
+        } catch (error) { showToast(error.message); return; }
+        if ((homeScore === null) !== (awayScore === null)) {
+          showToast('Enter both scores, or clear both to mark the game unplayed.');
+          return;
+        }
+        if (homeScore !== null && !JogaCore.playedByDate(weekObj.date)) {
+          showToast('A future fixture cannot have a completed result.');
+          return;
+        }
+        matchObj.homeScore = homeScore;
+        matchObj.awayScore = awayScore;
+        matchObj.status = homeScore === null ? 'scheduled' : 'completed';
         saveRemote('scheduleData', scheduleData, `Week ${weekNum} score saved.`, () => computeStandings());
       });
     }
@@ -1428,15 +1437,14 @@
     // --- Standings ---
     // A match counts only when both scores are filled in
 function hasScore(m) {
-  return m.homeScore !== undefined && m.homeScore !== null && m.homeScore !== '' &&
-         m.awayScore !== undefined && m.awayScore !== null && m.awayScore !== '';
+  return JogaCore.hasValidScores(m);
 }
 
 function computeTeamForm(teamName) {
       const matchResults = [];
       scheduleData.forEach(w => {
         w.matches.forEach(m => {
-          if (hasScore(m)) {
+          if (JogaCore.isCountableResult(m, w.date)) {
             if (m.home === teamName || m.away === teamName) {
               const isHome = m.home === teamName;
               const teamScore = isHome ? m.homeScore : m.awayScore;
@@ -1456,31 +1464,8 @@ function computeTeamForm(teamName) {
 const PLAYOFF_SPOTS = 8;   // ASSUMPTION: change to the number of teams that qualify once the league confirms it
 
 function computeStandings() {
-  const statsMap = {};
-  LEAGUE_TEAMS.forEach(t => {
-    statsMap[t] = { team: t, gp: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0, form: [] };
-  });
-
-  scheduleData.forEach(w => {
-    (w.matches || []).forEach(m => {
-      if (!m || !hasScore(m)) return;
-      if (statsMap[m.home]) { statsMap[m.home].gp++; statsMap[m.home].gf += m.homeScore; statsMap[m.home].ga += m.awayScore; }
-      if (statsMap[m.away]) { statsMap[m.away].gp++; statsMap[m.away].gf += m.awayScore; statsMap[m.away].ga += m.homeScore; }
-      if (m.homeScore > m.awayScore) { if (statsMap[m.home]) statsMap[m.home].w++; if (statsMap[m.away]) statsMap[m.away].l++; }
-      else if (m.homeScore < m.awayScore) { if (statsMap[m.away]) statsMap[m.away].w++; if (statsMap[m.home]) statsMap[m.home].l++; }
-      else { if (statsMap[m.home]) statsMap[m.home].d++; if (statsMap[m.away]) statsMap[m.away].d++; }
-    });
-  });
-
-  Object.values(statsMap).forEach(s => {
-    s.gd = s.gf - s.ga;
-    s.pts = (s.w * 3) + s.d;
-    s.form = computeTeamForm(s.team);
-  });
-
-  const table = LEAGUE_TEAMS.map(t => statsMap[t]).sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf);
+  const table = JogaCore.computeStandings(scheduleData, LEAGUE_TEAMS);
   renderStandingsTable('league-standings-body', table);
-
   const rankEl = document.getElementById('dash-divb-rank');
   if (rankEl) rankEl.innerText = '#' + (table.findIndex(s => s.team === 'Joga Bonito') + 1);
 }
@@ -1553,26 +1538,19 @@ function computeStandings() {
 
     function getOrCreateTacticsState(week) {
       if (!tacticsState[week]) {
-        const rsvps = matchRSVPs[week] || {};
-        const going = [], maybe = [], others = [];
-        players.forEach(p => {
-          const stat = rsvps[p.id] || 'going';
-          if (stat === 'going') going.push(p.id);
-          else if (stat === 'maybe') maybe.push(p.id);
-          else others.push(p.id);
-        });
-
-        const sortedPool = [...going, ...maybe, ...others];
-        const starters = sortedPool.slice(0, 7);
+        const groups = JogaCore.orderPlayersForMatch(players, matchRSVPs[week] || {});
+        // Only explicitly confirmed players are automatically eligible to start.
+        const starters = groups.going.slice(0, 7);
         while (starters.length < 7) starters.push(null);
-        const bench = sortedPool.slice(7);
-
+        const bench = [
+          ...groups.going.slice(7), ...groups.maybe, ...groups.unanswered, ...groups.no
+        ];
         tacticsState[week] = { starters, bench };
       }
       return tacticsState[week];
     }
 
-    function saveTacticsStateSnapshot(week) {
+        function saveTacticsStateSnapshot(week) {
       const current = tacticsState[week];
       if (!current) return;
       tacticsUndoStack.push(JSON.parse(JSON.stringify(current)));
@@ -1672,9 +1650,9 @@ function computeStandings() {
       if (benchContainer) {
         let html = '';
         const sortedPool = [...state.bench].sort((aId, bId) => {
-          const aStat = rsvps[aId] || 'going';
-          const bStat = rsvps[bId] || 'going';
-          const weight = { 'going': 1, 'maybe': 2, 'no': 3 };
+          const aStat = JogaCore.rsvpStatus(rsvps[aId]);
+          const bStat = JogaCore.rsvpStatus(rsvps[bId]);
+          const weight = { going: 1, maybe: 2, unanswered: 3, no: 4 };
           return (weight[aStat] || 2) - (weight[bStat] || 2);
         });
 
@@ -1684,11 +1662,12 @@ function computeStandings() {
           sortedPool.forEach(pId => {
             const p = players.find(x => x.id == pId);
             if (!p) return;
-            const rsvp = rsvps[p.id] || 'going';
+            const rsvp = JogaCore.rsvpStatus(rsvps[p.id]);
             let badgeColor = 'bg-emerald-500/10 text-emerald-400';
             let badgeText = 'Going';
             if (rsvp === 'maybe') { badgeColor = 'bg-yellow-500/10 text-yellow-400'; badgeText = 'Maybe'; }
             else if (rsvp === 'no') { badgeColor = 'bg-red-500/10 text-red-400'; badgeText = "Can't Go"; }
+            else if (rsvp === 'unanswered') { badgeColor = 'bg-slate-700/40 text-slate-300'; badgeText = 'No response'; }
 
             html += `
               <div class="bg-slate-950 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between text-xs cursor-pointer hover:border-slate-700 transition-all"
@@ -1858,8 +1837,8 @@ function renderNextFixture() {
         const isHome = m.home === 'Joga Bonito';
         const rsvps = matchRSVPs[w] || {};
 
-        let goingCount = 0;
-        players.forEach(p => { if ((rsvps[p.id] || 'going') === 'going') goingCount++; });
+        const attendance = JogaCore.summarizeRSVPs(players, rsvps);
+        const goingCount = attendance.going;
 
         return `
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-sm">
@@ -1870,7 +1849,7 @@ function renderNextFixture() {
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-xs bg-emerald-500/10 text-emerald-400 font-bold px-3 py-1.5 rounded-xl border border-emerald-500/20">
-                  <i class="fa-solid fa-user-check"></i> ${goingCount} Going
+                  <i class="fa-solid fa-user-check"></i> ${goingCount} Confirmed · ${attendance.unanswered} Pending
                 </span>
                 <button onclick="openMatchStatsModal(${w})" class="bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl transition-all shadow">
                   <i class="fa-solid fa-futbol"></i> Log Match Stats
@@ -1880,11 +1859,12 @@ function renderNextFixture() {
 
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
               ${players.map(p => {
-                const status = rsvps[p.id] || 'going';
+                const status = JogaCore.rsvpStatus(rsvps[p.id]);
                 return `
                   <div class="bg-slate-950 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between text-xs">
                     <span class="font-bold text-white">${esc(p.name)}</span>
                     <div class="flex items-center gap-1">
+                      ${status === 'unanswered' ? '<span class="text-[9px] font-bold text-slate-400">Pending</span>' : ''}
                       <button onclick="setPlayerRSVP(${w}, ${p.id}, 'going')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">In</button>
                       <button onclick="setPlayerRSVP(${w}, ${p.id}, 'maybe')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">?</button>
                       <button onclick="setPlayerRSVP(${w}, ${p.id}, 'no')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Out</button>

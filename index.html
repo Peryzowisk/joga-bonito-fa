@@ -629,17 +629,8 @@
     let authUser = null, linkedPlayerId = null, authState = 'guest', unsubUser = null, profileShownFor = null;
     const serverCache = {};
 
-    let players = [
-      { id: 1, name: "Marcus Silva", position: "GK", number: "1", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=MS" },
-      { id: 2, name: "Alexandre Pato", position: "DEF", number: "3", status: "Active", goals: 0, assists: 1, photo: "https://placehold.co/150x150/1e293b/ffffff?text=AP" },
-      { id: 3, name: "Lucas Moura", position: "DEF", number: "4", status: "Active", goals: 1, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=LM" },
-      { id: 4, name: "Kaká Jr.", position: "MID", number: "8", status: "Active", goals: 1, assists: 1, photo: "https://placehold.co/150x150/1e293b/ffffff?text=KJ" },
-      { id: 5, name: "Ronaldinho G.", position: "MID", number: "10", status: "Active", goals: 2, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=RG" },
-      { id: 6, name: "Neymar Silva", position: "FWD", number: "11", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=NS" },
-      { id: 7, name: "Roberto Firmino", position: "FWD", number: "9", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=RF" },
-      { id: 8, name: "Casemiro", position: "MID", number: "5", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=C5" },
-      { id: 9, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-    ];
+    // No fictional roster is shown while Firebase is loading or unavailable.
+    let players = [];
 
     let matchPlayerStats = {};   // filled from the database only
 

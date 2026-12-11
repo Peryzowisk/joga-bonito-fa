@@ -384,9 +384,10 @@
           <button onclick="swapPitchSides()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2 rounded-xl border border-slate-700 transition-all">
             <i class="fa-solid fa-right-left"></i> Swap Sides
           </button>
-          <button onclick="resetTacticsBoard()" class="bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-xs font-black px-3 py-2 rounded-xl transition-all shadow">
-            Reset to Default
-          </button>
+          <button onclick="resetTacticsBoard()" class="bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-xs font-black px-3 py-2 rounded-xl transition-all shadow">Reset to Default</button>
+          <button id="save-lineup-btn" onclick="saveTacticsLineup(false)" class="bg-emerald-700 text-white text-xs font-black px-3 py-2 rounded-xl">Save Lineup</button>
+          <button id="publish-lineup-btn" onclick="saveTacticsLineup(true)" class="bg-blue-700 text-white text-xs font-black px-3 py-2 rounded-xl">Publish Lineup</button>
+          <button id="migrate-fixtures-btn" onclick="migrateFixtureIds()" class="bg-slate-700 text-yellow-300 text-xs font-bold px-3 py-2 rounded-xl">Activate Match IDs</button>
         </div>
       </div>
 
@@ -614,6 +615,8 @@
     let matchRSVPs = {}; // read-only legacy
     let matchRSVPsById = {};
     let savedLineups = {}; // published records
+    let dirtyLineupWeeks = new Set();
+    let rosterLoaded = false;
     let draftLineups = {}, unsubDrafts = null;
 
     let scheduleData = [
@@ -867,7 +870,7 @@
       listen('publishedLineups', v => {
         savedLineups = v || {};
         if (activeTab === 'tactics') {
-          delete tacticsState[getTacticsKey(getCurrentTacticsWeek())];
+          if (!dirtyLineupWeeks.has(getCurrentTacticsWeek())) delete tacticsState[getCurrentTacticsWeek()];
           renderTacticsBoardForMatch();
         }
       });
@@ -886,6 +889,7 @@
       });
       listen('players', (v) => {
         players = asList(v || []);
+        rosterLoaded = true;
         recalculatePlayerOverallTotals(); renderAuthUI();
         renderDashboardRSVPTracker(); renderHubFixtures();
       });
@@ -934,7 +938,7 @@
       if (isCoach) unsubDrafts = window.fbOnValue('lineupDrafts', snap => {
         draftLineups = snap.val() || {};
         if (activeTab === 'tactics') {
-          delete tacticsState[getTacticsKey(getCurrentTacticsWeek())];
+          if (!dirtyLineupWeeks.has(getCurrentTacticsWeek())) delete tacticsState[getCurrentTacticsWeek()];
           renderTacticsBoardForMatch();
         }
       }, e => showToast('Drafts unavailable: '+friendlyError(e)));
@@ -1575,15 +1579,18 @@ function computeStandings() {
 
     function getOrCreateTacticsState(week) {
       if (!tacticsState[week]) {
-        const fixture = matchForWeek(week);
-        const groups = JogaCore.orderPlayersForMatch(players, fixture ? getMatchRSVPs(fixture.match,week) : {});
-        // Only explicitly confirmed players are automatically eligible to start.
-        const starters = groups.going.slice(0, 7);
-        while (starters.length < 7) starters.push(null);
-        const bench = [
-          ...groups.going.slice(7), ...groups.maybe, ...groups.unanswered, ...groups.no
-        ];
-        tacticsState[week] = { starters, bench };
+        const fixture=matchForWeek(week), id=fixture?.match?.id;
+        const stored=isAdminAuthenticated ? (draftLineups[id] || savedLineups[id]) : savedLineups[id];
+        if(stored && JogaRecords.validLineup(stored,players.map(p=>p.id))) {
+          tacticsState[week]={starters:[...stored.starters],bench:[...stored.bench],
+            formation:stored.formation,orientation:stored.orientation,revision:stored.revision || 0};
+        } else {
+          const groups=JogaCore.orderPlayersForMatch(players,fixture ? getMatchRSVPs(fixture.match,week):{});
+          const starters=groups.going.slice(0,7);
+          while(starters.length<7)starters.push(null);
+          tacticsState[week]={starters,bench:[...groups.going.slice(7),...groups.maybe,...groups.unanswered,...groups.no],
+            formation:'2-3-1',orientation:'normal',revision:0};
+        }
       }
       return tacticsState[week];
     }
@@ -1593,6 +1600,7 @@ function computeStandings() {
       if (!current) return;
       tacticsUndoStack.push(JSON.parse(JSON.stringify(current)));
       tacticsRedoStack = [];
+      dirtyLineupWeeks.add(week);
     }
 
     function undoTactics() {
@@ -1621,12 +1629,16 @@ function computeStandings() {
     }
 
     function setFormation(formKey) {
+      const week=getCurrentTacticsWeek();
+      saveTacticsStateSnapshot(week);
+      getOrCreateTacticsState(week).formation=formKey;
       renderTacticsBoardForMatch();
     }
 
     function resetTacticsBoard() {
       const week = getCurrentTacticsWeek();
       delete tacticsState[week];
+      dirtyLineupWeeks.add(week);
       tacticsUndoStack = [];
       tacticsRedoStack = [];
       selectedPitchSlot = null;
@@ -1638,7 +1650,7 @@ function computeStandings() {
       const week = getCurrentTacticsWeek();
       const state = getOrCreateTacticsState(week);
       saveTacticsStateSnapshot(week);
-      state.starters.reverse();
+      state.orientation=state.orientation==='flipped'?'normal':'flipped';
       renderTacticsBoardForMatch();
       showToast("Pitch sides swapped.");
     }
@@ -1648,10 +1660,16 @@ function computeStandings() {
       const state = getOrCreateTacticsState(week);
       const fixture = matchForWeek(week);
       const rsvps = fixture ? getMatchRSVPs(fixture.match,week) : {};
-      const formKey = document.getElementById('formation-select')?.value || '2-3-1';
-      const posList = formationsData[formKey];
+      const formKey=state.formation||'2-3-1';
+      const formationControl=document.getElementById('formation-select');
+      if(formationControl)formationControl.value=formKey;
+      const posList=formationsData[formKey];
 
       const starterCount = state.starters.filter(id => id !== null).length;
+      for(const id of ['save-lineup-btn','publish-lineup-btn','migrate-fixtures-btn']) {
+        const button=document.getElementById(id);
+        if(button)button.classList.toggle('hidden',!isAdminAuthenticated);
+      }
       const counterEl = document.getElementById('tactics-status-counter');
       const warningEl = document.getElementById('tactics-warning-badge');
 
@@ -1670,7 +1688,7 @@ function computeStandings() {
 
           return `
             <div class="absolute transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer select-none"
-                 style="left: ${pos.x}%; top: ${pos.y}%;"
+                 style="left: ${pos.x}%; top: ${state.orientation==='flipped'?100-pos.y:pos.y}%;"
                  onclick="onPitchSlotClick(${idx})"
                  ondragover="event.preventDefault()"
                  ondrop="onPitchDrop(event, ${idx})">

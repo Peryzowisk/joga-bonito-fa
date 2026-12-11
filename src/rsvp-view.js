@@ -1,4 +1,5 @@
 import {confirmedCount,rsvpStatus} from './model.js';
+import {playerAvatarMarkup} from './player-avatar.js';
     export function renderHubFixtures(scheduleData,players,matchRSVPs,esc) {
       const container = document.getElementById('hub-fixtures-list');
       if (!container) return;
@@ -36,17 +37,23 @@ import {confirmedCount,rsvpStatus} from './model.js';
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
               ${players.map(p => {
                 const status = rsvpStatus(rsvps[p.id]);
                 return `
-                  <div class="bg-slate-950 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between text-xs">
-                    <span class="font-bold text-white">${esc(p.name)}</span>
-                    <div class="flex flex-wrap items-center gap-1">
-                      <button onclick="setPlayerRSVP('${esc(m.id)}', ${p.id}, 'going')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Confirmed</button>
-                      <button onclick="setPlayerRSVP('${esc(m.id)}', ${p.id}, 'maybe')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Maybe</button>
-                      <button onclick="setPlayerRSVP('${esc(m.id)}', ${p.id}, 'no')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Unavailable</button>
-                      <button onclick="setPlayerRSVP('${esc(m.id)}', ${p.id}, 'unanswered')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'unanswered' ? 'bg-slate-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">No Response</button>
+                  <div class="hub-player-card bg-slate-950 border border-slate-800 p-3 rounded-xl space-y-3 text-xs">
+                    <div class="flex items-center gap-3 min-w-0">
+                      ${playerAvatarMarkup(p,esc)}
+                      <div class="min-w-0">
+                        <p class="font-bold text-white break-words">${esc(p.name)}</p>
+                        <p class="text-[10px] text-slate-400">${esc(p.position)}</p>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1">
+                      <button onclick="setPlayerRSVP('${esc(m.id)}', ${p.id}, 'going')" class="px-2 py-2 rounded-lg font-extrabold text-[11px] text-center ${status === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Confirmed</button>
+                      <button onclick="setPlayerRSVP('${esc(m.id)}', ${p.id}, 'maybe')" class="px-2 py-2 rounded-lg font-extrabold text-[11px] text-center ${status === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Maybe</button>
+                      <button onclick="setPlayerRSVP('${esc(m.id)}', ${p.id}, 'no')" class="px-2 py-2 rounded-lg font-extrabold text-[11px] text-center ${status === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Unavailable</button>
+                      <button onclick="setPlayerRSVP('${esc(m.id)}', ${p.id}, 'unanswered')" class="px-2 py-2 rounded-lg font-extrabold text-[11px] text-center ${status === 'unanswered' ? 'bg-slate-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">No Response</button>
                     </div>
                   </div>
                 `;

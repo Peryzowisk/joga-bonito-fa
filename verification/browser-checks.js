@@ -133,6 +133,9 @@ try{
   assert.equal(published.formation,'3-2-1');assert.equal(published.flipped,true);assert.equal(published.starters[0],1);
   await page.locator('#nav-hub').click();
   const loggedMatch=page.locator('#hub-match-'+first.id);
+  await loggedMatch.locator('.hub-player-card').first().waitFor();
+  await page.waitForFunction(id=>{const cards=[...document.querySelectorAll('#hub-match-'+id+' .hub-player-card')];return cards.length===14&&cards.every(card=>card.querySelector('img.player-avatar-photo')?.naturalWidth===272&&card.querySelector('.player-avatar-number')?.textContent.startsWith('#'));},first.id);
+  assert.equal(await loggedMatch.locator('.hub-player-card .player-avatar-number').count(),14);
   await loggedMatch.getByRole('button',{name:'Log Match Stats'}).click();
   await page.locator('#stats-participation-1').selectOption('played');
   await page.locator('#stats-assists-1').fill('1');
@@ -174,6 +177,10 @@ try{
   await phone.waitForFunction(()=>document.getElementById('user-role-indicator').textContent.includes('Signed in as'));
   await phone.locator('#modal-profile').getByRole('button',{name:'Set my availability'}).click();
   const playerMatch=phone.locator('#hub-match-'+first.id);
+  await noPageOverflow(phone,'mobile Hub');
+  await phone.waitForFunction(id=>{const cards=[...document.querySelectorAll('#hub-match-'+id+' .hub-player-card')];return cards.length===14&&cards.every(card=>card.querySelector('img.player-avatar-photo')?.naturalWidth===272);},first.id);
+  assert.equal(await playerMatch.locator('.hub-player-card .player-avatar-number').count(),14);
+  await playerMatch.screenshot({path:path.join(artifacts,'mobile-hub-portraits.png')});
   await phone.evaluate(id=>window.setPlayerRSVP(id,1,'maybe'),first.id);
   await phone.waitForFunction(()=>document.getElementById('toast-msg').textContent.includes('Availability saved'));
   assert.equal((await get(ref(publicDb,'jogaBonitoFA/rsvpsByMatch/'+first.id+'/1'))).val(),'maybe');

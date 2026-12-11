@@ -10,6 +10,7 @@
   const validKey=(value)=>typeof value==='string' && /^[A-Za-z0-9_-]{1,100}$/.test(value);
   const newMatchId=()=>typeof crypto!=='undefined' && crypto.randomUUID ?
     'match_'+crypto.randomUUID().replace(/-/g,'') : 'match_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,12);
+  const legacyMatchId=(week,slot)=>'legacy_w'+Number(week)+'_s'+Number(slot);
 
   function findMatchPath(scheduleRoot,weekNumber,slotNumber) {
     for(const [weekKey,week] of entries(scheduleRoot)) {
@@ -32,8 +33,8 @@
       const existing=match.id || match.matchId;
       if(validKey(existing) && !used.has(existing)) { match.id=existing; used.add(existing); }
       else {
-        let id;
-        do { id=createId(); } while(!validKey(id)||used.has(id));
+        let id=legacyMatchId(week.week,match.slot);
+        if(!validKey(id)||used.has(id)) do { id=createId(); } while(!validKey(id)||used.has(id));
         match.id=id;used.add(id);
       }
     }
@@ -49,7 +50,7 @@
   }
 
   function readRSVP(newRows,legacyRows,match,week,playerId) {
-    const matchId=match && match.id;
+    const matchId=match && (match.id || match.matchId);
     const newer=matchId && newRows && newRows[matchId];
     const id=String(playerId);
     const raw=newer && Object.prototype.hasOwnProperty.call(newer,id) ? newer[id] :
@@ -79,6 +80,6 @@
     return 'players/'+str;
   }
 
-  return {entries,validKey,newMatchId,findMatchPath,assignMatchIds,matchById,
+  return {entries,validKey,newMatchId,legacyMatchId,findMatchPath,assignMatchIds,matchById,
     readRSVP,responseMap,validLineup,dbPathForPlayer};
 });

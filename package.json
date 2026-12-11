@@ -1,0 +1,10 @@
+{
+  "name": "joga-bonito-fa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:css": "tailwindcss -i src/input.css -o assets/tailwind.css --minify",
+    "test": "node --test"
+  },
+  "devDependencies": {"tailwindcss": "3.4.17"}
+}

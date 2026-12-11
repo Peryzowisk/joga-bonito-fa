@@ -1,0 +1,39 @@
+{
+  "matchesById": {
+    ".read": true,
+    "$matchId": {
+      ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
+      ".validate": "newData.hasChildren(['id','week','date','slot','home','away','time']) && newData.child('id').val() === $matchId"
+    }
+  },
+  "playersById": {
+    ".read": true,
+    "$playerId": {
+      ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
+      ".validate": "newData.hasChildren(['id','name','position','number','status','photo']) && newData.child('id').val()+'' === $playerId"
+    }
+  },
+  "rsvpsByMatch": {
+    ".read": true,
+    "$matchId": {
+      "$playerId": {
+        ".write": "auth != null && (auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2' || root.child('jogaBonitoFA/userPlayers').child(auth.uid).val()+'' === $playerId) && newData.exists()",
+        ".validate": "newData.isString() && (newData.val() === 'going' || newData.val() === 'maybe' || newData.val() === 'no' || newData.val() === 'unanswered')"
+      }
+    }
+  },
+  "lineupDrafts": {
+    ".read": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
+    "$matchId": {
+      ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
+      ".validate": "newData.hasChildren(['formation','flipped']) && newData.child('flipped').isBoolean()"
+    }
+  },
+  "publishedLineups": {
+    ".read": true,
+    "$matchId": {
+      ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
+      ".validate": "newData.hasChildren(['formation','flipped','starters']) && newData.child('flipped').isBoolean()"
+    }
+  }
+}

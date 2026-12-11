@@ -252,6 +252,7 @@
         </div>
         
         <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button id="migration-action" onclick="migrateFixtureIds()" class="hidden text-xs rounded-xl bg-yellow-600 text-black font-semibold px-3 py-2">Assign Stable Match IDs</button>
           <select id="schedule-filter" onchange="renderSchedule()" class="bg-slate-950 border border-slate-700 text-xs text-white font-bold rounded-xl px-3 py-2 w-full sm:w-48">
             <option value="all">All Weeks & Teams</option>
             <option value="jb" selected>Joga Bonito Matches Only</option>
@@ -357,6 +358,10 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
+          <div id="lineup-actions" class="hidden flex-wrap gap-2 items-center">
+            <button onclick="saveLineup('draft')" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold">Save Lineup</button>
+            <button onclick="saveLineup('published')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Publish Lineup</button>
+          </div>
           <!-- Match Selector for RSVPs -->
           <select id="tactics-match-select" onchange="onTacticsMatchChange()" class="bg-slate-950 border border-slate-700 text-xs text-white font-bold rounded-xl px-3 py-2">
             <!-- Populated dynamically -->
@@ -638,7 +643,8 @@
 
     let matchRSVPs = {}; // read-only legacy
     let matchRSVPsById = {};
-    let savedLineups = {};
+    let savedLineups = {}; // published records
+    let draftLineups = {}, unsubDrafts = null;
 
     let scheduleData = [
       {
@@ -888,9 +894,12 @@
         renderDashboardRSVPTracker(); renderHubFixtures();
         if (activeTab === 'tactics') renderTacticsBoardForMatch();
       });
-      listen('lineups', v => {
+      listen('publishedLineups', v => {
         savedLineups = v || {};
-        if (activeTab === 'tactics') { delete tacticsState[getCurrentTacticsWeek()]; renderTacticsBoardForMatch(); }
+        if (activeTab === 'tactics') {
+          delete tacticsState[getTacticsKey(getCurrentTacticsWeek())];
+          renderTacticsBoardForMatch();
+        }
       });
       listen('rsvps', (v) => {
         matchRSVPs = v || {};
@@ -947,9 +956,18 @@
     }
 
     window.onAuthChange = function (user, isCoach) {
-      if (unsubUser) { unsubUser(); unsubUser = null; }          // drop the previous account's listener
+      if (unsubUser) { unsubUser(); unsubUser = null; }
+      if (unsubDrafts) { unsubDrafts(); unsubDrafts = null; }
+      draftLineups = {};          // drop the previous account's listener
       authUser = user; isAdminAuthenticated = isCoach; linkedPlayerId = null; profileShownFor = null;
       authState = !user ? 'guest' : (isCoach ? 'coach' : 'loading');
+      if (isCoach) unsubDrafts = window.fbOnValue('lineupDrafts', snap => {
+        draftLineups = snap.val() || {};
+        if (activeTab === 'tactics') {
+          delete tacticsState[getTacticsKey(getCurrentTacticsWeek())];
+          renderTacticsBoardForMatch();
+        }
+      }, e => showToast('Drafts unavailable: '+friendlyError(e)));
       closeModal('modal-profile');
       if (user && !isCoach) {
         const uid = user.uid;
@@ -985,6 +1003,8 @@
         : '<i class="fa-solid fa-lock text-[11px]"></i><span>Login</span>';
       addBtn.classList.toggle('hidden', !isAdminAuthenticated);
       profBtn.classList.toggle('hidden', !(authState === 'linked' && p));
+      document.getElementById('lineup-actions')?.classList.toggle('hidden', !isAdminAuthenticated);
+      document.getElementById('migration-action')?.classList.toggle('hidden', !isAdminAuthenticated);
       renderSchedule(); renderRoster();
       if (authState === 'linked' && p && profileShownFor !== authUser.uid) { profileShownFor = authUser.uid; openMyProfile(); }
     }

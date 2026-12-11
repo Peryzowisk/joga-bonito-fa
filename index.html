@@ -630,6 +630,7 @@
     const serverCache = {};
 
     // No fictional roster is shown while Firebase is loading or unavailable.
+    // The authoritative squad comes from Firebase; never present fictional fallback players.
     let players = [];
 
     let matchPlayerStats = {};   // filled from the database only
@@ -893,8 +894,7 @@
         if (issues.length) console.warn('Schedule validation:', issues);
       });
       listen('players', (v) => {
-        if (!v) return;
-        players = asList(v);
+        players = asList(v || []);
         recalculatePlayerOverallTotals(); renderAuthUI();
         renderDashboardRSVPTracker(); renderHubFixtures();
       });
@@ -1141,6 +1141,10 @@
     function renderRoster() {
       const grid = document.getElementById('roster-grid');
       if (!grid) return;
+      if (players.length === 0) {
+        grid.innerHTML = '<p class="text-sm text-slate-400 p-4 border border-slate-800 rounded-xl">No players have been added to the squad yet.</p>';
+        return;
+      }
 
       grid.innerHTML = players.map(p => `
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3 relative group">

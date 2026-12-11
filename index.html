@@ -1201,28 +1201,40 @@
       });
     }
 
-    function savePlayer() {
-      const id = document.getElementById('player-edit-id').value;
-      const name = document.getElementById('player-name-input').value.trim();
-      const position = document.getElementById('player-pos-input').value;
-      const number = document.getElementById('player-number-input').value;
-      const status = document.getElementById('player-status-input').value;
-      const photo = document.getElementById('player-photo-input').value.trim();
 
-      if (!name) { showToast('Please enter a player name'); return; }
-
-      if (id) {
-        const p = players.find(x => x.id == id);
-        if (p) { p.name = name; p.position = position; p.number = number; p.status = status; p.photo = photo; }
-      } else {
-        players.push({
-          id: Date.now(),
-          name, position, number: number || '0', status, goals: 0, assists: 0,
-          photo: photo || 'https://placehold.co/150x150/1e293b/ffffff?text=' + encodeURIComponent(name.charAt(0))
-        });
+    async function savePlayer() {
+      if (!isAdminAuthenticated) { showToast('Coach access required.'); return; }
+      const existingId=document.getElementById('player-edit-id').value;
+      const name=document.getElementById('player-name-input').value.trim();
+      const position=document.getElementById('player-pos-input').value;
+      const number=document.getElementById('player-number-input').value;
+      const status=document.getElementById('player-status-input').value;
+      const photo=document.getElementById('player-photo-input').value.trim();
+      if (!name || name.length>90 || !/^\d{1,3}$/.test(number)) {
+        showToast('Enter a valid name and jersey number.'); return;
       }
-
-      saveRemote('players', players, 'Player saved.', () => { closeModal('modal-add-player'); recalculatePlayerOverallTotals(); });
+      const id=existingId || String(Date.now());
+      const oldPlayer=existingId ? players.find(p=>String(p.id)===String(id)) : null;
+      if (existingId && !oldPlayer) { showToast('Player not found. Reload roster.'); return; }
+      const edited={name,position,number,status,photo:photo||'https://placehold.co/150x150/1e293b/ffffff?text='+encodeURIComponent(name.charAt(0))};
+      const path=JogaRecords.dbPathForPlayer(id);
+      let conflict=false;
+      try {
+        const result=await window.fbTransaction(path,current=>{
+          if (!existingId) {
+            if(current!==null) { conflict=true; return; }
+            return {id:Number(id), ...edited,goals:0,assists:0};
+          }
+          if(!current||['name','position','number','status','photo'].some(k=>
+             String(current[k]??'')!==String(oldPlayer[k]??''))) { conflict=true; return; }
+          return {...current,...edited};
+        });
+        if(!result.committed) {
+          showToast(conflict?'Player changed in another session. Reload and retry.':'Player save cancelled.'); return;
+        }
+        document.getElementById('player-edit-id').value='';
+        closeModal('modal-add-player'); showToast('Player saved.');
+      } catch(e) { showToast('Player not saved: '+friendlyError(e)); }
     }
 
     // --- Match Stats (Coach Only) ---

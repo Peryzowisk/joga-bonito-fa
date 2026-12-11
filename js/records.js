@@ -54,10 +54,21 @@
     const newer=matchId && newRows && newRows[matchId];
     const id=String(playerId);
     const raw=newer && Object.prototype.hasOwnProperty.call(newer,id) ? newer[id] :
-      legacyRows && legacyRows[week] && legacyRows[week][id];
+      (!newer || !newer._migrated) && legacyRows && legacyRows[week] && legacyRows[week][id];
     return ['going','maybe','no'].includes(raw)?raw:'unanswered';
   }
 
+  function migrateResponses(current,legacy) {
+    const value=current && typeof current==='object'?{...current}:{};
+    if(value._migrated) return value;
+    for (const [playerId,status] of Object.entries(legacy||{})) {
+      if (['going','maybe','no'].includes(status) && !Object.prototype.hasOwnProperty.call(value,playerId)) {
+        value[playerId]=status;
+      }
+    }
+    value._migrated=true;
+    return value;
+  }
   function responseMap(newRows,legacyRows,match,week,players) {
     const result={};
     (players||[]).forEach(p=>{const status=readRSVP(newRows,legacyRows,match,week,p.id);if(status!=='unanswered')result[p.id]=status;});
@@ -81,5 +92,5 @@
   }
 
   return {entries,validKey,newMatchId,legacyMatchId,findMatchPath,assignMatchIds,matchById,
-    readRSVP,responseMap,validLineup,dbPathForPlayer};
+    readRSVP,responseMap,migrateResponses,validLineup,dbPathForPlayer};
 });

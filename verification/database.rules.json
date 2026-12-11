@@ -1,0 +1,108 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "jogaBonitoFA": {
+      "scheduleData": {
+        ".read": true,
+        ".write": false
+      },
+      "players": {
+        ".read": true,
+        ".write": false
+      },
+      "matchPlayerStats": {
+        ".read": true,
+        ".write": false
+      },
+      "userPlayers": {
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2')",
+          ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
+          ".validate": "newData.isString()"
+        }
+      },
+      "rsvps": {
+        ".read": true,
+        ".write": false
+      },
+      "matchesById": {
+        ".read": true,
+        "$matchId": {
+          ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2' && newData.exists()",
+          ".validate": "newData.hasChildren(['id','week','date','slot','home','away','time']) && newData.child('id').val() === $matchId"
+        }
+      },
+      "playersById": {
+        ".read": true,
+        "$playerId": {
+          ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2' && newData.exists()",
+          ".validate": "newData.hasChildren(['id','name','position','number','status','photo']) && newData.child('id').val()+'' === $playerId"
+        }
+      },
+      "rsvpsByMatch": {
+        ".read": true,
+        "$matchId": {
+          "$playerId": {
+            ".write": "auth != null && (auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2' || root.child('jogaBonitoFA/userPlayers').child(auth.uid).val()+'' === $playerId) && newData.exists()",
+            ".validate": "newData.isString() && (newData.val() === 'going' || newData.val() === 'maybe' || newData.val() === 'no' || newData.val() === 'unanswered')"
+          }
+        }
+      },
+      "lineupDrafts": {
+        ".read": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
+        "$matchId": {
+          ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2' && newData.exists()",
+          ".validate": "newData.hasChildren(['formation','flipped']) && newData.child('flipped').isBoolean() && (newData.child('formation').val() === '3-2-1' || newData.child('formation').val() === '2-3-1' || newData.child('formation').val() === '3-1-2' || newData.child('formation').val() === '1-4-1' || newData.child('formation').val() === '2-2-2')",
+          "starters": {
+            "$slot": {
+              ".validate": "$slot.matches(/^[0-6]$/) && newData.isNumber() && newData.val() > 0"
+            }
+          },
+          "bench": {
+            "$slot": {
+              ".validate": "$slot.matches(/^[0-9]+$/) && newData.isNumber() && newData.val() > 0"
+            }
+          }
+        }
+      },
+      "publishedLineups": {
+        ".read": true,
+        "$matchId": {
+          ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2' && newData.exists()",
+          ".validate": "newData.hasChildren(['formation','flipped','starters']) && newData.child('flipped').isBoolean() && (newData.child('formation').val() === '3-2-1' || newData.child('formation').val() === '2-3-1' || newData.child('formation').val() === '3-1-2' || newData.child('formation').val() === '1-4-1' || newData.child('formation').val() === '2-2-2') && newData.child('starters').hasChildren(['0','1','2','3','4','5','6'])",
+          "starters": {
+            "$slot": {
+              ".validate": "$slot.matches(/^[0-6]$/) && newData.isNumber() && newData.val() > 0"
+            }
+          },
+          "bench": {
+            "$slot": {
+              ".validate": "$slot.matches(/^[0-9]+$/) && newData.isNumber() && newData.val() > 0"
+            }
+          }
+        }
+      },
+      "matchStatsById": {
+        ".read": true,
+        "$matchId": {
+          "$playerId": {
+            ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
+            "goals": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+            },
+            "assists": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+            },
+            "participation": {
+              ".validate": "newData.val() === 'unknown' || newData.val() === 'played' || newData.val() === 'attended' || newData.val() === 'absent'"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

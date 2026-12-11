@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* Keep pitch labels legible and separate on narrow mobile boards. */
+.tactics-token-caption { width: max-content; max-width: 160px; padding: 2px 6px; text-align: center; }
+.tactics-name, .tactics-role-status { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tactics-role-status { font-size: 9px; color: #d1d5db; }
+@media (max-width: 639px) {
+  .tactics-token-circle { width: 36px; height: 36px; }
+  .tactics-token-caption { width: 72px; max-width: 72px; padding: 1px 2px; font-size: 9px; line-height: 12px; }
+  .tactics-role-status { font-size: 8px; line-height: 11px; }
+}
+@media (max-width: 359px) {
+  .tactics-token-caption { width: 60px; max-width: 60px; font-size: 8px; }
+  .tactics-role-status { font-size: 7px; }
+}

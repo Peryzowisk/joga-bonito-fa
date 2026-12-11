@@ -252,6 +252,7 @@
         </div>
         
         <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button id="migration-action" onclick="migrateFixtureIds()" class="hidden text-xs rounded-xl bg-yellow-600 text-black font-semibold px-3 py-2">Assign Stable Match IDs</button>
           <select id="schedule-filter" onchange="renderSchedule()" class="bg-slate-950 border border-slate-700 text-xs text-white font-bold rounded-xl px-3 py-2 w-full sm:w-48">
             <option value="all">All Weeks & Teams</option>
             <option value="jb" selected>Joga Bonito Matches Only</option>
@@ -273,7 +274,7 @@
           <h2 class="text-xl font-black text-white flex items-center gap-2">
             <i class="fa-solid fa-trophy text-yellow-400"></i> Division Standings & Tiebreakers
           </h2>
-          <p class="text-xs text-slate-400 mt-1">Automatically computed from entered results (Win = 3pts, Tie = 1pt, Loss = 0pts). All 12 teams are in one table.</p>
+          <p class="text-xs text-slate-400 mt-1">Computed from valid results dated today or earlier. Future scores and incomplete results are excluded.</p>
         </div>
         <span class="text-xs bg-yellow-400/10 text-yellow-400 font-bold px-3 py-1.5 rounded-lg border border-yellow-400/20">
           <i class="fa-solid fa-circle-info"></i> Updated within 2 days of match night
@@ -357,6 +358,7 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
+          <span id="lineup-save-status" class="text-xs text-slate-400">Not published</span>
           <!-- Match Selector for RSVPs -->
           <select id="tactics-match-select" onchange="onTacticsMatchChange()" class="bg-slate-950 border border-slate-700 text-xs text-white font-bold rounded-xl px-3 py-2">
             <!-- Populated dynamically -->
@@ -379,9 +381,10 @@
           <button onclick="swapPitchSides()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2 rounded-xl border border-slate-700 transition-all">
             <i class="fa-solid fa-right-left"></i> Swap Sides
           </button>
-          <button onclick="resetTacticsBoard()" class="bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-xs font-black px-3 py-2 rounded-xl transition-all shadow">
-            Reset to Default
-          </button>
+          <button onclick="resetTacticsBoard()" class="bg-yellow-500 hover:bg-yellow-400 text-slate-950 text-xs font-black px-3 py-2 rounded-xl transition-all shadow">Reset to Default</button>
+          <button id="save-lineup-btn" onclick="saveTacticsLineup(false)" class="bg-emerald-700 text-white text-xs font-black px-3 py-2 rounded-xl">Save Lineup</button>
+          <button id="publish-lineup-btn" onclick="saveTacticsLineup(true)" class="bg-blue-700 text-white text-xs font-black px-3 py-2 rounded-xl">Publish Lineup</button>
+          <button id="migrate-fixtures-btn" onclick="migrateFixtureIds()" class="bg-slate-700 text-yellow-300 text-xs font-bold px-3 py-2 rounded-xl">Activate Match IDs</button>
         </div>
       </div>
 
@@ -587,38 +590,10 @@
     <span id="toast-msg">Action completed successfully!</span>
   </div>
 
+  <script src="./core.js"></script>
+  <script src="./js/records.js"></script>
   <!-- FIREBASE REALTIME DATABASE & APP LOGIC -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-
-    const COACH_UID = "YLwmcJsGGTU766nGzLJTztJaZZT2";   // must match database.rules.json
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyBJNt-6CNVJiViCsUR3U52U2JEm3myg8r8",
-      authDomain: "joga-bonito-fa-2dc72.firebaseapp.com",
-      databaseURL: "https://joga-bonito-fa-2dc72-default-rtdb.firebaseio.com",
-      projectId: "joga-bonito-fa-2dc72",
-      storageBucket: "joga-bonito-fa-2dc72.firebasestorage.app",
-      messagingSenderId: "930594271966",
-      appId: "1:930594271966:web:e4544436ba6564e79c084f",
-      measurementId: "G-LSS4X18XL9"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const auth = getAuth(app);
-    const P = (path) => ref(db, 'jogaBonitoFA/' + path);
-    window.fbOnValue = (path, ok, fail) => onValue(P(path), ok, fail);   // returns an unsubscribe function
-    window.fbSet = (path, data) => set(P(path), data);
-    window.fbLogin = (email, pw) => signInWithEmailAndPassword(auth, email, pw);
-    window.fbLogout = () => signOut(auth);
-    window.fbReset = (email) => sendPasswordResetEmail(auth, email);
-
-    onAuthStateChanged(auth, (user) => window.onAuthChange(user, !!user && user.uid === COACH_UID));
-    initRealtimeSync();
-  </script>
+  <script type="module" src="./js/firebase.js"></script>
 
   <!-- APPLICATION SCRIPT -->
   <script>
@@ -628,26 +603,18 @@
     let authUser = null, linkedPlayerId = null, authState = 'guest', unsubUser = null, profileShownFor = null;
     const serverCache = {};
 
-    let players = [
-      { id: 1, name: "Marcus Silva", position: "GK", number: "1", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=MS" },
-      { id: 2, name: "Alexandre Pato", position: "DEF", number: "3", status: "Active", goals: 0, assists: 1, photo: "https://placehold.co/150x150/1e293b/ffffff?text=AP" },
-      { id: 3, name: "Lucas Moura", position: "DEF", number: "4", status: "Active", goals: 1, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=LM" },
-      { id: 4, name: "Kaká Jr.", position: "MID", number: "8", status: "Active", goals: 1, assists: 1, photo: "https://placehold.co/150x150/1e293b/ffffff?text=KJ" },
-      { id: 5, name: "Ronaldinho G.", position: "MID", number: "10", status: "Active", goals: 2, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=RG" },
-      { id: 6, name: "Neymar Silva", position: "FWD", number: "11", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=NS" },
-      { id: 7, name: "Roberto Firmino", position: "FWD", number: "9", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=RF" },
-      { id: 8, name: "Casemiro", position: "MID", number: "5", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=C5" },
-      { id: 9, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-      { id: 10, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-      { id: 11, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-      { id: 12, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-      { id: 13, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" },
-      { id: 14, name: "Vinícius Jr.", position: "FWD", number: "7", status: "Active", goals: 0, assists: 0, photo: "https://placehold.co/150x150/1e293b/ffffff?text=V7" }
-    ];
+    // No fictional roster is shown while Firebase is loading or unavailable.
+    // The authoritative squad comes from Firebase; never present fictional fallback players.
+    let players = [];
 
     let matchPlayerStats = {};   // filled from the database only
 
-    let matchRSVPs = {};
+    let matchRSVPs = {}; // read-only legacy
+    let matchRSVPsById = {};
+    let savedLineups = {}; // published records
+    let dirtyLineupWeeks = new Set();
+    let rosterLoaded = false;
+    let draftLineups = {}, unsubDrafts = null;
 
     let scheduleData = [
       {
@@ -785,30 +752,30 @@
       {
         week: 13, date: "02.09.27", note: "Weather Buffer (4 games per night)",
         matches: [
-          { slot: 1, time: "5:30 PM", home: "Guardians U18B", away: "JV Team", homeScore: 2, awayScore: 1, isCross: false },
-          { slot: 2, time: "6:30 PM", home: "Sharknado", away: "Left Bench FC", homeScore: 3, awayScore: 1, isCross: false },
-          { slot: 3, time: "7:30 PM", home: "Poskin Jets", away: "RLCF B", homeScore: 4, awayScore: 1, isCross: false },
-          { slot: 4, time: "8:30 PM", home: "Rice Lake CF", away: "The MonSTARS (VSA)", homeScore: 3, awayScore: 0, isCross: false }
+          { slot: 1, time: "5:30 PM", home: "Guardians U18B", away: "JV Team", isCross: false },
+          { slot: 2, time: "6:30 PM", home: "Sharknado", away: "Left Bench FC", isCross: false },
+          { slot: 3, time: "7:30 PM", home: "Poskin Jets", away: "RLCF B", isCross: false },
+          { slot: 4, time: "8:30 PM", home: "Rice Lake CF", away: "The MonSTARS (VSA)", isCross: false }
         ],
         byes: ["Beercelona", "Wrexham A.F.C.", "Dangerous Noodlez", "Joga Bonito"]
       },
       {
         week: 14, date: "02.16.27", note: "Weather Buffer • Cross-Division Matchup (*)",
         matches: [
-          { slot: 1, time: "5:30 PM", home: "Guardians U18B", away: "Dangerous Noodlez", homeScore: 1, awayScore: 3, isCross: false },
-          { slot: 2, time: "6:30 PM", home: "Beercelona", away: "RLCF B", homeScore: 5, awayScore: 0, isCross: false },
-          { slot: 3, time: "7:30 PM", home: "Wrexham A.F.C.", away: "The MonSTARS (VSA)", homeScore: 2, awayScore: 1, isCross: false },
-          { slot: 4, time: "8:30 PM", home: "Sharknado", away: "Joga Bonito", homeScore: 1, awayScore: 3, isCross: false }
+          { slot: 1, time: "5:30 PM", home: "Guardians U18B", away: "Dangerous Noodlez", isCross: false },
+          { slot: 2, time: "6:30 PM", home: "Beercelona", away: "RLCF B", isCross: false },
+          { slot: 3, time: "7:30 PM", home: "Wrexham A.F.C.", away: "The MonSTARS (VSA)", isCross: false },
+          { slot: 4, time: "8:30 PM", home: "Sharknado", away: "Joga Bonito", isCross: false }
         ],
         byes: ["Rice Lake CF", "Poskin Jets", "JV Team", "Left Bench FC"]
       },
       {
         week: 15, date: "02.23.27", note: "Weather Buffer • Cross-Division Matchup (*)",
         matches: [
-          { slot: 1, time: "5:30 PM", home: "Rice Lake CF", away: "Left Bench FC", homeScore: 4, awayScore: 1, isCross: false },
-          { slot: 2, time: "6:30 PM", home: "Beercelona", away: "JV Team", homeScore: 3, awayScore: 1, isCross: false },
-          { slot: 3, time: "7:30 PM", home: "Wrexham A.F.C.", away: "Joga Bonito", homeScore: 2, awayScore: 2, isCross: false },
-          { slot: 4, time: "8:30 PM", home: "Poskin Jets", away: "Dangerous Noodlez", homeScore: 1, awayScore: 2, isCross: false }
+          { slot: 1, time: "5:30 PM", home: "Rice Lake CF", away: "Left Bench FC", isCross: false },
+          { slot: 2, time: "6:30 PM", home: "Beercelona", away: "JV Team", isCross: false },
+          { slot: 3, time: "7:30 PM", home: "Wrexham A.F.C.", away: "Joga Bonito", isCross: false },
+          { slot: 4, time: "8:30 PM", home: "Poskin Jets", away: "Dangerous Noodlez", isCross: false }
         ],
         byes: ["Guardians U18B", "Sharknado", "RLCF B", "The MonSTARS (VSA)"]
       }
@@ -892,6 +859,18 @@
     }
 
     function initRealtimeSync() {
+      listen('matchRSVPs', v => {
+        matchRSVPsById = v || {};
+        renderDashboardRSVPTracker(); renderHubFixtures();
+        if (activeTab === 'tactics') renderTacticsBoardForMatch();
+      });
+      listen('publishedLineups', v => {
+        savedLineups = v || {};
+        if (activeTab === 'tactics') {
+          if (!dirtyLineupWeeks.has(getCurrentTacticsWeek())) delete tacticsState[getCurrentTacticsWeek()];
+          renderTacticsBoardForMatch();
+        }
+      });
       listen('rsvps', (v) => {
         matchRSVPs = v || {};
         renderDashboardRSVPTracker(); renderHubFixtures();
@@ -899,13 +878,17 @@
       });
       listen('scheduleData', (v) => {
         if (!v) return;
-        scheduleData = asList(v);
+        scheduleData = asList(JogaRecords.assignMatchIds(v));
         renderNextFixture(); renderSchedule(); computeStandings(); renderDashboardRSVPTracker();
+        renderHubFixtures(); populateTacticsMatchSelector();
+        const issues = JogaCore.validateSchedule(scheduleData, LEAGUE_TEAMS);
+        if (issues.length) console.warn('Schedule validation:', issues);
       });
       listen('players', (v) => {
-        if (!v) return;
-        players = asList(v);
+        players = asList(v || []);
+        rosterLoaded = true;
         recalculatePlayerOverallTotals(); renderAuthUI();
+        renderDashboardRSVPTracker(); renderHubFixtures();
       });
       listen('matchPlayerStats', (v) => { matchPlayerStats = v || {}; recalculatePlayerOverallTotals(); });
     }
@@ -944,9 +927,18 @@
     }
 
     window.onAuthChange = function (user, isCoach) {
-      if (unsubUser) { unsubUser(); unsubUser = null; }          // drop the previous account's listener
+      if (unsubUser) { unsubUser(); unsubUser = null; }
+      if (unsubDrafts) { unsubDrafts(); unsubDrafts = null; }
+      draftLineups = {};          // drop the previous account's listener
       authUser = user; isAdminAuthenticated = isCoach; linkedPlayerId = null; profileShownFor = null;
       authState = !user ? 'guest' : (isCoach ? 'coach' : 'loading');
+      if (isCoach) unsubDrafts = window.fbOnValue('lineupDrafts', snap => {
+        draftLineups = snap.val() || {};
+        if (activeTab === 'tactics') {
+          if (!dirtyLineupWeeks.has(getCurrentTacticsWeek())) delete tacticsState[getCurrentTacticsWeek()];
+          renderTacticsBoardForMatch();
+        }
+      }, e => showToast('Drafts unavailable: '+friendlyError(e)));
       closeModal('modal-profile');
       if (user && !isCoach) {
         const uid = user.uid;
@@ -982,6 +974,8 @@
         : '<i class="fa-solid fa-lock text-[11px]"></i><span>Login</span>';
       addBtn.classList.toggle('hidden', !isAdminAuthenticated);
       profBtn.classList.toggle('hidden', !(authState === 'linked' && p));
+      document.getElementById('lineup-actions')?.classList.toggle('hidden', !isAdminAuthenticated);
+      document.getElementById('migration-action')?.classList.toggle('hidden', !isAdminAuthenticated);
       renderSchedule(); renderRoster();
       if (authState === 'linked' && p && profileShownFor !== authUser.uid) { profileShownFor = authUser.uid; openMyProfile(); }
     }
@@ -1047,6 +1041,7 @@
 
     // --- Initialization on Load ---
     window.onload = function() {
+      scheduleData = asList(JogaRecords.assignMatchIds(scheduleData));
       recalculatePlayerOverallTotals();
       renderNextFixture(); 
       renderDashboardRSVPTracker();
@@ -1150,6 +1145,10 @@
     function renderRoster() {
       const grid = document.getElementById('roster-grid');
       if (!grid) return;
+      if (players.length === 0) {
+        grid.innerHTML = '<p class="text-sm text-slate-400 p-4 border border-slate-800 rounded-xl">No players have been added to the squad yet.</p>';
+        return;
+      }
 
       grid.innerHTML = players.map(p => `
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3 relative group">
@@ -1199,28 +1198,40 @@
       });
     }
 
-    function savePlayer() {
-      const id = document.getElementById('player-edit-id').value;
-      const name = document.getElementById('player-name-input').value.trim();
-      const position = document.getElementById('player-pos-input').value;
-      const number = document.getElementById('player-number-input').value;
-      const status = document.getElementById('player-status-input').value;
-      const photo = document.getElementById('player-photo-input').value.trim();
 
-      if (!name) { showToast('Please enter a player name'); return; }
-
-      if (id) {
-        const p = players.find(x => x.id == id);
-        if (p) { p.name = name; p.position = position; p.number = number; p.status = status; p.photo = photo; }
-      } else {
-        players.push({
-          id: Date.now(),
-          name, position, number: number || '0', status, goals: 0, assists: 0,
-          photo: photo || 'https://placehold.co/150x150/1e293b/ffffff?text=' + encodeURIComponent(name.charAt(0))
-        });
+    async function savePlayer() {
+      if (!isAdminAuthenticated) { showToast('Coach access required.'); return; }
+      const existingId=document.getElementById('player-edit-id').value;
+      const name=document.getElementById('player-name-input').value.trim();
+      const position=document.getElementById('player-pos-input').value;
+      const number=document.getElementById('player-number-input').value;
+      const status=document.getElementById('player-status-input').value;
+      const photo=document.getElementById('player-photo-input').value.trim();
+      if (!name || name.length>90 || !/^\d{1,3}$/.test(number)) {
+        showToast('Enter a valid name and jersey number.'); return;
       }
-
-      saveRemote('players', players, 'Player saved.', () => { closeModal('modal-add-player'); recalculatePlayerOverallTotals(); });
+      const id=existingId || String(Date.now());
+      const oldPlayer=existingId ? players.find(p=>String(p.id)===String(id)) : null;
+      if (existingId && !oldPlayer) { showToast('Player not found. Reload roster.'); return; }
+      const edited={name,position,number,status,photo:photo||'https://placehold.co/150x150/1e293b/ffffff?text='+encodeURIComponent(name.charAt(0))};
+      const path=JogaRecords.dbPathForPlayer(id);
+      let conflict=false;
+      try {
+        const result=await window.fbTransaction(path,current=>{
+          if (!existingId) {
+            if(current!==null) { conflict=true; return; }
+            return {id:Number(id), ...edited,goals:0,assists:0};
+          }
+          if(!current||['name','position','number','status','photo'].some(k=>
+             String(current[k]??'')!==String(oldPlayer[k]??''))) { conflict=true; return; }
+          return {...current,...edited};
+        });
+        if(!result.committed) {
+          showToast(conflict?'Player changed in another session. Reload and retry.':'Player save cancelled.'); return;
+        }
+        document.getElementById('player-edit-id').value='';
+        closeModal('modal-add-player'); showToast('Player saved.');
+      } catch(e) { showToast('Player not saved: '+friendlyError(e)); }
     }
 
     // --- Match Stats (Coach Only) ---
@@ -1277,21 +1288,59 @@
     }
 
     // --- RSVPs (own availability only; enforced again by database rules) ---
-    async function setPlayerRSVP(week, playerId, status) {
-      if (!authUser) { showToast('Log in to set your availability.'); openModal('modal-admin-pin'); return; }
-      if (!isAdminAuthenticated) {
-        if (authState === 'loading') { showToast('Still signing in... try again in a moment.'); return; }
-        if (linkedPlayerId === null) { showToast('Your account is not linked to a player yet. Ask your coach.'); return; }
-        if (String(playerId) !== linkedPlayerId) { showToast('You can only change your own availability.'); return; }
+
+    function matchForWeek(week) {
+      const w = scheduleData.find(w => Number(w.week) === Number(week));
+      const match = w?.matches.find(m => m.home === 'Joga Bonito' || m.away === 'Joga Bonito');
+      return w && match ? { week:w, match } : null;
+    }
+    function findFixtureById(id) {
+      for (const week of scheduleData) for (const match of (week.matches || []))
+        if (match.id === id) return {week,match};
+      return null;
+    }
+    function getMatchRSVPs(match,week) {
+      return JogaRecords.responseMap(matchRSVPsById,matchRSVPs,match,week,players);
+    }
+    async function setPlayerRSVP(matchId,playerId,status) {
+      if (!['going','maybe','no','unanswered'].includes(status)) return;
+      if (!authUser) { showToast('Log in first.'); openModal('modal-admin-pin'); return; }
+      if (!isAdminAuthenticated && (authState === 'loading' || linkedPlayerId === null ||
+          String(playerId) !== linkedPlayerId)) {
+        showToast('You can update only your own availability.'); return;
       }
-      if (!matchRSVPs[week]) matchRSVPs[week] = {};
-      matchRSVPs[week][playerId] = status;
-      await saveRemote('rsvps/' + week + '/' + playerId, status, 'Availability saved for Week ' + week + '.', () => {
-        renderDashboardRSVPTracker(); renderHubFixtures();
-        if (activeTab === 'tactics') renderTacticsBoardForMatch();
+      const fixture = findFixtureById(matchId);
+      if (!fixture || !JogaRecords.matchById(serverCache.scheduleData,matchId)) {
+        showToast('Coach must save stable fixture IDs before RSVPs can change.'); return;
+      }
+      await saveRemote('matchRSVPs/'+matchId+'/'+playerId,status,'Availability saved.',()=>{
+        renderDashboardRSVPTracker();renderHubFixtures();
+        if(activeTab==='tactics')renderTacticsBoardForMatch();
       });
     }
-
+    async function migrateFixtureIds() {
+      if (!isAdminAuthenticated) { showToast('Coach access required.'); return; }
+      if (!confirm('Migrate stable IDs and copy existing week-based RSVPs? A backup is recommended. No old records will be deleted.')) return;
+      try {
+        // Run this only when needed. The transaction never changes existing match IDs.
+        const result=await window.fbTransaction('scheduleData', current => {
+          if (!current) return;
+          return JogaRecords.assignMatchIds(current);
+        });
+        if (!result.committed) { showToast('No schedule found; migration cancelled.'); return; }
+        const migrated=JogaRecords.assignMatchIds(result.snapshot.val());
+        for (const w of Object.values(migrated)) {
+          for (const m of Object.values(w.matches || {})) {
+            if (m.home !== 'Joga Bonito' && m.away !== 'Joga Bonito') continue;
+            const legacy=matchRSVPs[w.week] || {};
+            const receipt=await window.fbTransaction('matchRSVPs/' + m.id, old =>
+              JogaRecords.migrateResponses(old, legacy));
+            if (!receipt.committed) throw Error('Could not migrate RSVP for ' + m.id);
+          }
+        }
+        showToast('Match IDs and historical RSVPs migrated successfully.');
+      } catch (e) { showToast('Migration incomplete: ' + friendlyError(e)); }
+    }
 
     function renderDashboardRSVPTracker() {
       const container = document.getElementById('dashboard-rsvp-list');
@@ -1310,13 +1359,10 @@
         const week = item.week;
         const m = item.match;
         const opponent = m.home === 'Joga Bonito' ? m.away : m.home;
-        const rsvps = matchRSVPs[week] || {};
+        const rsvps = getMatchRSVPs(m, week);
         
-        let goingCount = 0;
-        players.forEach(p => {
-          const stat = rsvps[p.id];
-          if (stat === 'going' || !stat) goingCount++;
-        });
+        const attendance = JogaCore.summarizeRSVPs(players, rsvps);
+        const goingCount = attendance.going;
 
         return `
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
@@ -1326,20 +1372,22 @@
                 <h4 class="text-sm font-black text-white mt-1">Joga Bonito vs ${esc(opponent)}</h4>
               </div>
               <span class="text-xs bg-emerald-500/10 text-emerald-400 font-bold px-2.5 py-1 rounded-lg border border-emerald-500/20">
-                <i class="fa-solid fa-users"></i> Going: ${goingCount} / 7+
+                <i class="fa-solid fa-users"></i> Confirmed: ${goingCount} · Pending: ${attendance.unanswered}
               </span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
               ${players.map(p => {
-                const pStatus = rsvps[p.id] || 'going';
+                const pStatus = JogaCore.rsvpStatus(rsvps[p.id]);
                 return `
                   <div class="bg-slate-900 border border-slate-800 p-2 rounded-xl flex items-center justify-between text-xs">
                     <span class="font-bold text-white truncate max-w-[100px]">${esc(p.name)}</span>
                     <div class="flex items-center gap-1">
-                      <button onclick="setPlayerRSVP(${week}, ${p.id}, 'going')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">In</button>
-                      <button onclick="setPlayerRSVP(${week}, ${p.id}, 'maybe')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">?</button>
-                      <button onclick="setPlayerRSVP(${week}, ${p.id}, 'no')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">Out</button>
+                      ${pStatus === 'unanswered' ? '<span class="text-[9px] font-bold text-slate-400 mr-1">No reply</span>' : ''}
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'going')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">In</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'maybe')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">?</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'no')" class="px-1.5 py-0.5 rounded font-extrabold text-[10px] ${pStatus === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">Out</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'unanswered')" title="No response" class="px-1.5 py-0.5 rounded font-bold text-[10px] ${pStatus === 'unanswered' ? 'bg-slate-600 text-white' : 'bg-slate-800 text-slate-400'}">—</button>
                     </div>
                   </div>
                 `;
@@ -1411,32 +1459,54 @@
       }).join('');
     }
 
-    function updateMatchScore(weekNum, slotNum, homeScoreVal, awayScoreVal) {
-      verifyAdminAction(() => {
-        const weekObj = scheduleData.find(w => w.week === weekNum);
-        if (!weekObj) return;
-        const matchObj = weekObj.matches.find(m => m.slot === slotNum);
-        if (!matchObj) return;
 
-        matchObj.homeScore = (homeScoreVal === '' || homeScoreVal == null) ? null : (parseInt(homeScoreVal) || 0);
-        matchObj.awayScore = (awayScoreVal === '' || awayScoreVal == null) ? null : (parseInt(awayScoreVal) || 0);
-
-        saveRemote('scheduleData', scheduleData, `Week ${weekNum} score saved.`, () => computeStandings());
-      });
+    async function updateMatchScore(weekNum, slotNum, homeScoreVal, awayScoreVal) {
+      if (!isAdminAuthenticated) { showToast('Coach login required.'); return; }
+      let homeScore, awayScore;
+      try {
+        homeScore=JogaCore.validatedScoreInput(homeScoreVal);
+        awayScore=JogaCore.validatedScoreInput(awayScoreVal);
+      } catch(e) { showToast(e.message);return; }
+      if ((homeScore===null)!==(awayScore===null)) {showToast('Enter both scores or clear both.');return;}
+      const fixture=JogaRecords.findMatchPath(serverCache.scheduleData,weekNum,slotNum);
+      if (!fixture) {showToast('Live fixture not found. Reload.');return;}
+      if(homeScore!==null&&!JogaCore.playedByDate(fixture.week.date)) {
+        showToast('Future match results cannot be entered.');return;
+      }
+      let conflict=false;
+      try {
+        const expected=[fixture.match.homeScore??null,fixture.match.awayScore??null];
+        const result=await window.fbTransaction(fixture.path,current=>{
+          if(!current ||
+              (current.homeScore??null)!==expected[0] ||
+              (current.awayScore??null)!==expected[1] ||
+              (current.id||null)!==(fixture.match.id||null)) {conflict=true;return;}
+          const next={...current,status:homeScore===null?'scheduled':'completed'};
+          if(homeScore===null) {delete next.homeScore;delete next.awayScore;}
+          else {next.homeScore=homeScore;next.awayScore=awayScore;}
+          return next;
+        });
+        if(!result.committed) {showToast(conflict?'Match changed elsewhere. Reload before editing.':'Score save cancelled.');return;}
+        showToast('Score saved for this match.');
+      } catch(e) {showToast('Not saved: '+friendlyError(e));}
+    }
+    function saveMatchScoreFromFields(week,slot) {
+      const h=document.getElementById('home-score-'+week+'-'+slot);
+      const a=document.getElementById('away-score-'+week+'-'+slot);
+      if(h&&a)updateMatchScore(week,slot,h.value,a.value);
     }
 
     // --- Standings ---
     // A match counts only when both scores are filled in
 function hasScore(m) {
-  return m.homeScore !== undefined && m.homeScore !== null && m.homeScore !== '' &&
-         m.awayScore !== undefined && m.awayScore !== null && m.awayScore !== '';
+  return JogaCore.hasValidScores(m);
 }
 
 function computeTeamForm(teamName) {
       const matchResults = [];
       scheduleData.forEach(w => {
         w.matches.forEach(m => {
-          if (hasScore(m)) {
+          if (JogaCore.isCountableResult(m, w.date)) {
             if (m.home === teamName || m.away === teamName) {
               const isHome = m.home === teamName;
               const teamScore = isHome ? m.homeScore : m.awayScore;
@@ -1456,31 +1526,8 @@ function computeTeamForm(teamName) {
 const PLAYOFF_SPOTS = 8;   // ASSUMPTION: change to the number of teams that qualify once the league confirms it
 
 function computeStandings() {
-  const statsMap = {};
-  LEAGUE_TEAMS.forEach(t => {
-    statsMap[t] = { team: t, gp: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0, form: [] };
-  });
-
-  scheduleData.forEach(w => {
-    (w.matches || []).forEach(m => {
-      if (!m || !hasScore(m)) return;
-      if (statsMap[m.home]) { statsMap[m.home].gp++; statsMap[m.home].gf += m.homeScore; statsMap[m.home].ga += m.awayScore; }
-      if (statsMap[m.away]) { statsMap[m.away].gp++; statsMap[m.away].gf += m.awayScore; statsMap[m.away].ga += m.homeScore; }
-      if (m.homeScore > m.awayScore) { if (statsMap[m.home]) statsMap[m.home].w++; if (statsMap[m.away]) statsMap[m.away].l++; }
-      else if (m.homeScore < m.awayScore) { if (statsMap[m.away]) statsMap[m.away].w++; if (statsMap[m.home]) statsMap[m.home].l++; }
-      else { if (statsMap[m.home]) statsMap[m.home].d++; if (statsMap[m.away]) statsMap[m.away].d++; }
-    });
-  });
-
-  Object.values(statsMap).forEach(s => {
-    s.gd = s.gf - s.ga;
-    s.pts = (s.w * 3) + s.d;
-    s.form = computeTeamForm(s.team);
-  });
-
-  const table = LEAGUE_TEAMS.map(t => statsMap[t]).sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf);
+  const table = JogaCore.computeStandings(scheduleData, LEAGUE_TEAMS);
   renderStandingsTable('league-standings-body', table);
-
   const rankEl = document.getElementById('dash-divb-rank');
   if (rankEl) rankEl.innerText = '#' + (table.findIndex(s => s.team === 'Joga Bonito') + 1);
 }
@@ -1553,30 +1600,32 @@ function computeStandings() {
 
     function getOrCreateTacticsState(week) {
       if (!tacticsState[week]) {
-        const rsvps = matchRSVPs[week] || {};
-        const going = [], maybe = [], others = [];
-        players.forEach(p => {
-          const stat = rsvps[p.id] || 'going';
-          if (stat === 'going') going.push(p.id);
-          else if (stat === 'maybe') maybe.push(p.id);
-          else others.push(p.id);
-        });
-
-        const sortedPool = [...going, ...maybe, ...others];
-        const starters = sortedPool.slice(0, 7);
-        while (starters.length < 7) starters.push(null);
-        const bench = sortedPool.slice(7);
-
-        tacticsState[week] = { starters, bench };
+        const fixture=matchForWeek(week), id=fixture?.match?.id;
+        const stored=isAdminAuthenticated ? (draftLineups[id] || savedLineups[id]) : savedLineups[id];
+        if(stored && JogaRecords.validLineup(stored,players.map(p=>p.id))) {
+          tacticsState[week]={starters:[...stored.starters],bench:[...stored.bench],
+            formation:stored.formation,orientation:stored.orientation,
+            draftRevision:draftLineups[id]?.revision||0,
+            publishedRevision:savedLineups[id]?.revision||0};
+        } else {
+          const groups=JogaCore.orderPlayersForMatch(players,fixture ? getMatchRSVPs(fixture.match,week):{});
+          const starters=groups.going.slice(0,7);
+          while(starters.length<7)starters.push(null);
+          tacticsState[week]={starters,bench:[...groups.going.slice(7),...groups.maybe,...groups.unanswered,...groups.no],
+            formation:'2-3-1',orientation:'normal',
+            draftRevision:draftLineups[id]?.revision||0,
+            publishedRevision:savedLineups[id]?.revision||0};
+        }
       }
       return tacticsState[week];
     }
 
-    function saveTacticsStateSnapshot(week) {
+        function saveTacticsStateSnapshot(week) {
       const current = tacticsState[week];
       if (!current) return;
       tacticsUndoStack.push(JSON.parse(JSON.stringify(current)));
       tacticsRedoStack = [];
+      dirtyLineupWeeks.add(week);
     }
 
     function undoTactics() {
@@ -1605,12 +1654,46 @@ function computeStandings() {
     }
 
     function setFormation(formKey) {
+      const week=getCurrentTacticsWeek();
+      saveTacticsStateSnapshot(week);
+      getOrCreateTacticsState(week).formation=formKey;
       renderTacticsBoardForMatch();
+    }
+
+
+    async function saveTacticsLineup(publish) {
+      if (!isAdminAuthenticated) { showToast('Coach login required.'); return; }
+      const fixture=matchForWeek(getCurrentTacticsWeek());
+      const id=fixture?.match?.id;
+      if (!id || !JogaRecords.matchById(serverCache.scheduleData,id)) {
+        showToast('Activate match IDs before saving a lineup.'); return;
+      }
+      const state=getOrCreateTacticsState(getCurrentTacticsWeek());
+      const payload={ starters:[...state.starters], bench:[...state.bench],
+        formation:state.formation || '2-3-1', orientation:state.orientation || 'normal' };
+      if(!JogaRecords.validLineup(payload,players.map(p=>p.id))) {
+        showToast('Lineup contains duplicate or unknown players.'); return;
+      }
+      const path=(publish?'publishedLineups/':'lineupDrafts/')+id;
+      const expected=(publish?savedLineups:draftLineups)[id]?.revision || 0;
+      let conflict=false;
+      try {
+        const result=await window.fbTransaction(path,current=>{
+          const revision=current?.revision||0;
+          if(revision!==expected){conflict=true;return;}
+          return {...payload,revision:revision+1,updatedAt:Date.now()};
+        });
+        if(!result.committed){showToast(conflict?'Lineup changed elsewhere; reload to review.':'Lineup not saved.');return;}
+        state.revision=result.snapshot.val().revision;
+        dirtyLineupWeeks.delete(getCurrentTacticsWeek());
+        showToast(publish?'Lineup published.':'Private draft saved.');
+      }catch(e){showToast('Lineup not saved: '+friendlyError(e));}
     }
 
     function resetTacticsBoard() {
       const week = getCurrentTacticsWeek();
       delete tacticsState[week];
+      dirtyLineupWeeks.add(week);
       tacticsUndoStack = [];
       tacticsRedoStack = [];
       selectedPitchSlot = null;
@@ -1622,19 +1705,61 @@ function computeStandings() {
       const week = getCurrentTacticsWeek();
       const state = getOrCreateTacticsState(week);
       saveTacticsStateSnapshot(week);
-      state.starters.reverse();
+      state.orientation=state.orientation==='flipped'?'normal':'flipped';
       renderTacticsBoardForMatch();
       showToast("Pitch sides swapped.");
+    }
+
+    async function saveLineup(mode) {
+      if (!isAdminAuthenticated || !authUser) { showToast('Coach access required.'); return; }
+      const week=getCurrentTacticsWeek(), fixture=matchForWeek(week);
+      const id=fixture?.match?.id;
+      if (!id || !JogaRecords.matchById(serverCache.scheduleData,id)) {
+        showToast('Save stable match IDs before saving a lineup.'); return;
+      }
+      if (mode!=='draft' && mode!=='published') return;
+      if (mode==='published' && !confirm('Publish this lineup to all players?')) return;
+      const state=getOrCreateTacticsState(week);
+      const payload={
+        starters:[...state.starters], bench:[...state.bench],
+        formation:state.formation||'2-3-1', orientation:state.orientation||'normal',
+        updatedAt:Date.now(), updatedBy:authUser.uid
+      };
+      if(!JogaRecords.validLineup(payload,players.map(p=>p.id))){
+        showToast('Invalid lineup: check repeated or unknown players.'); return;
+      }
+      const collection=mode==='draft'?'lineupDrafts':'publishedLineups';
+      const known=mode==='draft'?draftLineups[id]:savedLineups[id];
+      const expected=known?.revision||0;
+      try{
+        const result=await window.fbTransaction(collection+'/'+id, current=>{
+          const currentRevision=current?.revision||0;
+          if(currentRevision!==expected) return;
+          return {...payload,revision:currentRevision+1};
+        });
+        if(!result.committed){showToast('Lineup changed in another session. Reload before saving.');return;}
+        dirtyLineupWeeks.delete(week);
+        state.revision=result.snapshot.val().revision;
+        showToast(mode==='draft'?'Private lineup saved.':'Lineup published to players.');
+        renderTacticsBoardForMatch();
+      }catch(e){showToast('Lineup not saved: '+friendlyError(e));}
     }
 
     function renderTacticsBoardForMatch() {
       const week = getCurrentTacticsWeek();
       const state = getOrCreateTacticsState(week);
-      const rsvps = matchRSVPs[week] || {};
-      const formKey = document.getElementById('formation-select')?.value || '2-3-1';
-      const posList = formationsData[formKey];
+      const fixture = matchForWeek(week);
+      const rsvps = fixture ? getMatchRSVPs(fixture.match,week) : {};
+      const formKey=state.formation||'2-3-1';
+      const formationControl=document.getElementById('formation-select');
+      if(formationControl)formationControl.value=formKey;
+      const posList=formationsData[formKey];
 
       const starterCount = state.starters.filter(id => id !== null).length;
+      document.getElementById('lineup-actions')?.classList.toggle('hidden',!isAdminAuthenticated);
+      const status = document.getElementById('lineup-save-status');
+      if(status) status.textContent=dirtyLineupWeeks.has(week)?'Unsaved changes':
+        savedLineups[fixture?.match?.id]?'Published lineup available':'Not published';
       const counterEl = document.getElementById('tactics-status-counter');
       const warningEl = document.getElementById('tactics-warning-badge');
 
@@ -1653,7 +1778,7 @@ function computeStandings() {
 
           return `
             <div class="absolute transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer select-none"
-                 style="left: ${pos.x}%; top: ${pos.y}%;"
+                 style="left: ${pos.x}%; top: ${state.orientation==='flipped'?100-pos.y:pos.y}%;"
                  onclick="onPitchSlotClick(${idx})"
                  ondragover="event.preventDefault()"
                  ondrop="onPitchDrop(event, ${idx})">
@@ -1672,9 +1797,9 @@ function computeStandings() {
       if (benchContainer) {
         let html = '';
         const sortedPool = [...state.bench].sort((aId, bId) => {
-          const aStat = rsvps[aId] || 'going';
-          const bStat = rsvps[bId] || 'going';
-          const weight = { 'going': 1, 'maybe': 2, 'no': 3 };
+          const aStat = JogaCore.rsvpStatus(rsvps[aId]);
+          const bStat = JogaCore.rsvpStatus(rsvps[bId]);
+          const weight = { going: 1, maybe: 2, unanswered: 3, no: 4 };
           return (weight[aStat] || 2) - (weight[bStat] || 2);
         });
 
@@ -1684,11 +1809,12 @@ function computeStandings() {
           sortedPool.forEach(pId => {
             const p = players.find(x => x.id == pId);
             if (!p) return;
-            const rsvp = rsvps[p.id] || 'going';
+            const rsvp = JogaCore.rsvpStatus(rsvps[p.id]);
             let badgeColor = 'bg-emerald-500/10 text-emerald-400';
             let badgeText = 'Going';
             if (rsvp === 'maybe') { badgeColor = 'bg-yellow-500/10 text-yellow-400'; badgeText = 'Maybe'; }
             else if (rsvp === 'no') { badgeColor = 'bg-red-500/10 text-red-400'; badgeText = "Can't Go"; }
+            else if (rsvp === 'unanswered') { badgeColor = 'bg-slate-700/40 text-slate-300'; badgeText = 'No response'; }
 
             html += `
               <div class="bg-slate-950 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between text-xs cursor-pointer hover:border-slate-700 transition-all"
@@ -1714,6 +1840,49 @@ function computeStandings() {
         }
         benchContainer.innerHTML = html;
       }
+    }
+
+    // Persist a complete, match-specific draft or published lineup. Conflicts are rejected.
+    async function saveTacticsLineup(publish) {
+      if (!isAdminAuthenticated) { showToast('Coach login required.'); return; }
+      const week = getCurrentTacticsWeek();
+      const fixture = matchForWeek(week);
+      const id = fixture?.match?.id;
+      if (!id || !JogaRecords.matchById(serverCache.scheduleData,id)) {
+        showToast('Activate Match IDs before saving lineups.'); return;
+      }
+      const state=getOrCreateTacticsState(week);
+      const payload={starters:[...state.starters],bench:[...state.bench],
+        formation:state.formation || '2-3-1',orientation:state.orientation || 'normal'};
+      if (!JogaRecords.validLineup(payload,players.map(p=>p.id))) {
+        showToast('Lineup contains an unknown or duplicated player.'); return;
+      }
+      if (publish && state.starters.some(id => id === null)) {
+        showToast('Select all seven starters before publishing.'); return;
+      }
+      const path=(publish?'publishedLineups/':'lineupDrafts/')+id;
+      const expected=publish?(state.publishedRevision||0):(state.draftRevision||0);
+      let conflict=false;
+      try {
+        const result=await window.fbTransaction(path,current=>{
+          const revision=current?.revision||0;
+          if (revision!==expected) { conflict=true; return; }
+          return {...payload,revision:revision+1,updatedAt:Date.now()};
+        });
+        if(!result.committed) {
+          showToast(conflict?'A newer lineup exists. Reload to resolve the conflict.':'Lineup was not saved.');return;
+        }
+        const next=result.snapshot.val();
+        if(publish) {
+          state.publishedRevision=next.revision;
+          savedLineups[id]=next;
+        } else {
+          state.draftRevision=next.revision;
+          draftLineups[id]=next;
+        }
+        dirtyLineupWeeks.delete(week);
+        showToast(publish?'Lineup published for this match.':'Private lineup draft saved.');
+      } catch(error) { showToast('Lineup not saved: '+friendlyError(error)); }
     }
 
     let draggedBenchPlayerId = null;
@@ -1856,10 +2025,10 @@ function renderNextFixture() {
         const m = item.match;
         const opponent = m.home === 'Joga Bonito' ? m.away : m.home;
         const isHome = m.home === 'Joga Bonito';
-        const rsvps = matchRSVPs[w] || {};
+        const rsvps = getMatchRSVPs(m, w);
 
-        let goingCount = 0;
-        players.forEach(p => { if ((rsvps[p.id] || 'going') === 'going') goingCount++; });
+        const attendance = JogaCore.summarizeRSVPs(players, rsvps);
+        const goingCount = attendance.going;
 
         return `
           <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-sm">
@@ -1870,7 +2039,7 @@ function renderNextFixture() {
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-xs bg-emerald-500/10 text-emerald-400 font-bold px-3 py-1.5 rounded-xl border border-emerald-500/20">
-                  <i class="fa-solid fa-user-check"></i> ${goingCount} Going
+                  <i class="fa-solid fa-user-check"></i> ${goingCount} Confirmed · ${attendance.unanswered} Pending
                 </span>
                 <button onclick="openMatchStatsModal(${w})" class="bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl transition-all shadow">
                   <i class="fa-solid fa-futbol"></i> Log Match Stats
@@ -1880,14 +2049,16 @@ function renderNextFixture() {
 
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
               ${players.map(p => {
-                const status = rsvps[p.id] || 'going';
+                const status = JogaCore.rsvpStatus(rsvps[p.id]);
                 return `
                   <div class="bg-slate-950 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between text-xs">
                     <span class="font-bold text-white">${esc(p.name)}</span>
                     <div class="flex items-center gap-1">
-                      <button onclick="setPlayerRSVP(${w}, ${p.id}, 'going')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">In</button>
-                      <button onclick="setPlayerRSVP(${w}, ${p.id}, 'maybe')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">?</button>
-                      <button onclick="setPlayerRSVP(${w}, ${p.id}, 'no')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Out</button>
+                      ${status === 'unanswered' ? '<span class="text-[9px] font-bold text-slate-400">Pending</span>' : ''}
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'going')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'going' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">In</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'maybe')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'maybe' ? 'bg-yellow-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">?</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'no')" class="px-2 py-1 rounded font-extrabold text-[10px] ${status === 'no' ? 'bg-red-600 text-white shadow' : 'bg-slate-900 text-slate-400 hover:bg-slate-800'}">Out</button>
+                      <button onclick="setPlayerRSVP(${JSON.stringify(m.id)}, ${JSON.stringify(String(p.id))}, 'unanswered')" title="No response" class="px-2 py-1 rounded font-bold text-[10px] ${status === 'unanswered' ? 'bg-slate-600 text-white' : 'bg-slate-900 text-slate-400'}">—</button>
                     </div>
                   </div>
                 `;

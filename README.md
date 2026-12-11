@@ -23,7 +23,10 @@ Open http://localhost:8000. Serve via HTTP rather than opening index.html as a f
 | src/model.js | Match/player normalization, four-state availability, default lineups and pitch geometry |
 | src/standings.js | Pure standings calculation |
 | src/schedule-view.js | Fixture rendering and date parsing |
-| src/rsvp-view.js | Shared RSVP rendering logic for dashboard and hub |
+| src/rsvp-view.js | RSVP hub rendering |
+| src/matchday.js | Matchday fixture selection and dashboard |
+| src/analytics.js / analytics-view.js | Analytics calculations and presentation |
+| src/lineup-export.js | Local PNG lineup export |
 | src/seed.js | Built-in initial fixture and roster data |
 | test/ | Node test runner regression coverage |
 
@@ -36,7 +39,7 @@ All paths below are relative to `jogaBonitoFA/`. The existing production rules a
 - `rsvpsByMatch/{matchId}/{playerId}`: values `going` (Confirmed), `maybe`, `no` (Unavailable) or `unanswered` (No Response). Missing responses count as No Response. Explicit unanswered overrides a legacy response.
 - `lineupDrafts/{matchId}`: coach-only saved lineup with formation, orientation, starters and bench.
 - `publishedLineups/{matchId}`: public published snapshot, atomically updated with its draft upon Publish. Publish is allowed by the UI only when seven starters are confirmed. Save permits incomplete drafts. Later RSVP changes still affect confirmed counts.
-- `matchPlayerStats/{week}`: existing stats schema retained; saves are now scoped to one week.
+- `matchPlayerStats/{week}`: legacy statistics baseline (read-only after cutover); new stats are stored by immutable match ID.
 
 ### Compatibility and rescheduling
 
@@ -53,3 +56,13 @@ Freeze legacy writes at cutover and remove the old client from service. Do not r
 - Two coach sessions edit different scores and different players: neither change overwrites the other.
 - A player cannot write another player's RSVP, and unauthorized users cannot save or publish a lineup.
 - Verify legacy responses and scores before/after migration and after rescheduling.
+
+## Matchday, tactics and analytics
+
+Matchday is the default landing page. It selects the next fixture (or the last fixture after the season) and lets you switch to any Joga Bonito fixture. The dashboard shows the four RSVP groups and the saved coach lineup or public published lineup; unsaved suggestions are not presented as selections. The tactics board marks goalkeeper slots separately and lists unavailable players outside the bench pool. **Export PNG** creates a 1080 × 1350 image locally in the browser with fixture, formation, pitch orientation and role labels; drafts and suggestions are visibly labelled.
+
+The Analytics tab uses entered past fixture results (not official verification) for team clean sheets, last-five form and opponent results. The coach logs actual participation in the match statistics modal: Played, Attended but did not play, Absent, or Not recorded. RSVP confirmation alone never records an appearance or attendance. Rates divide goals/assists recorded in explicitly played matches by the number of those appearances; older totals without appearances remain visible, but are not included in these rates. Unknown records are not treated as zero attendance.
+
+The new path `matchStatsById/{matchId}/{playerId}` stores goals, assists and participation. Individual changed fields are written atomically and overlay the legacy `matchPlayerStats/{week}` values using the original fixture mapping. The updated Firebase rules fragment includes this path, so apply the same staging/rollout checklist before deployment. Do not use the old client to change the legacy stats at cutover. Playoff projections and qualification highlighting are disabled because neither qualification rules nor official league results have been independently verified.
+
+Additional verification: on a staging match, mark one person Played and another Attended but did not play, check known/unknown counts and per-appearance rates, reschedule the fixture and confirm stats stay attached to the match ID. Export a published and a draft lineup and inspect the PNG labels and goalkeeper marker. Verify the landing page on a phone and desktop.

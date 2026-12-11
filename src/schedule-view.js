@@ -30,7 +30,7 @@
                 const isJB = (m.home === 'Joga Bonito' || m.away === 'Joga Bonito');
                 return `
                   <div class="bg-slate-950 border ${isJB ? 'border-yellow-500/40 bg-yellow-500/[0.02]' : 'border-slate-800'} rounded-xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <span class="text-[10px] font-bold bg-slate-900 text-slate-400 px-2.5 py-1 rounded-lg border border-slate-800">Slot ${m.slot} • ${esc(m.time)}</span>
+                    <span class="text-[10px] font-bold bg-slate-900 text-slate-400 px-2.5 py-1 rounded-lg border border-slate-800">Slot ${m.slot} • ${esc(m.date || w.date)} • ${esc(m.time)}</span>
 
                     <div class="flex items-center justify-center gap-3 w-full sm:w-auto my-2 sm:my-0">
                       <span class="text-xs sm:text-sm font-bold text-white text-right w-36 truncate">${esc(m.home)}</span>
@@ -45,7 +45,7 @@
                     </div>
 
                     ${isJB ? `
-                      <button onclick="openMatchStatsModal(${w.week})" class="bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 shrink-0">
+                      <button onclick="openMatchStatsModal('${esc(m.id)}')" class="bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 shrink-0">
                         <i class="fa-solid fa-futbol"></i> Log Stats
                       </button>
                     ` : '<div class="w-20"></div>'}
@@ -60,8 +60,10 @@
 
 
 export function parseMatchDateTime(dateStr, timeStr) {
+  if(typeof dateStr!=='string'||typeof timeStr!=='string')return new Date(NaN);
   const [mm, dd, yy] = dateStr.split('.').map(Number);          // "11.10.26"
   const t = timeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);            // "7:30 PM"
+  if(!t||![mm,dd,yy].every(Number.isInteger)||mm<1||mm>12||dd<1||dd>31||Number(t[1])<1||Number(t[1])>12||Number(t[2])>59)return new Date(NaN);
   let hours = parseInt(t[1]) % 12;
   if (t[3].toUpperCase() === 'PM') hours += 12;
   return new Date(2000 + yy, mm - 1, dd, hours, parseInt(t[2]));

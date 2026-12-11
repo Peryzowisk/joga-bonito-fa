@@ -24,7 +24,7 @@ export function computeTeamForm(scheduleData, teamName) {
 
       const LEAGUE_TEAMS = ["Beercelona", "Wrexham A.F.C.", "Rice Lake CF", "Poskin Jets", "Guardians U18B", "Sharknado",
                       "Dangerous Noodlez", "JV Team", "Joga Bonito", "Left Bench FC", "RLCF B", "The MonSTARS (VSA)"];
-export const PLAYOFF_SPOTS = 8;   // ASSUMPTION: change to the number of teams that qualify once the league confirms it
+// No playoff places are assumed without verified league qualification rules.
 
 export function standings(scheduleData) {
   const statsMap = {};

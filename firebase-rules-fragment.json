@@ -35,5 +35,25 @@
       ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
       ".validate": "newData.hasChildren(['formation','flipped','starters']) && newData.child('flipped').isBoolean()"
     }
+  },
+  "matchStatsById": {
+    ".read": true,
+    "$matchId": {
+      "$playerId": {
+        ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
+        "goals": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+        },
+        "assists": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+        },
+        "participation": {
+          ".validate": "newData.val() === 'unknown' || newData.val() === 'played' || newData.val() === 'attended' || newData.val() === 'absent'"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
   }
 }

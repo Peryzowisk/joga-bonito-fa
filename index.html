@@ -1604,13 +1604,17 @@ function computeStandings() {
         const stored=isAdminAuthenticated ? (draftLineups[id] || savedLineups[id]) : savedLineups[id];
         if(stored && JogaRecords.validLineup(stored,players.map(p=>p.id))) {
           tacticsState[week]={starters:[...stored.starters],bench:[...stored.bench],
-            formation:stored.formation,orientation:stored.orientation,revision:stored.revision || 0};
+            formation:stored.formation,orientation:stored.orientation,
+            draftRevision:draftLineups[id]?.revision||0,
+            publishedRevision:savedLineups[id]?.revision||0};
         } else {
           const groups=JogaCore.orderPlayersForMatch(players,fixture ? getMatchRSVPs(fixture.match,week):{});
           const starters=groups.going.slice(0,7);
           while(starters.length<7)starters.push(null);
           tacticsState[week]={starters,bench:[...groups.going.slice(7),...groups.maybe,...groups.unanswered,...groups.no],
-            formation:'2-3-1',orientation:'normal',revision:0};
+            formation:'2-3-1',orientation:'normal',
+            draftRevision:draftLineups[id]?.revision||0,
+            publishedRevision:savedLineups[id]?.revision||0};
         }
       }
       return tacticsState[week];
@@ -1836,6 +1840,49 @@ function computeStandings() {
         }
         benchContainer.innerHTML = html;
       }
+    }
+
+    // Persist a complete, match-specific draft or published lineup. Conflicts are rejected.
+    async function saveTacticsLineup(publish) {
+      if (!isAdminAuthenticated) { showToast('Coach login required.'); return; }
+      const week = getCurrentTacticsWeek();
+      const fixture = matchForWeek(week);
+      const id = fixture?.match?.id;
+      if (!id || !JogaRecords.matchById(serverCache.scheduleData,id)) {
+        showToast('Activate Match IDs before saving lineups.'); return;
+      }
+      const state=getOrCreateTacticsState(week);
+      const payload={starters:[...state.starters],bench:[...state.bench],
+        formation:state.formation || '2-3-1',orientation:state.orientation || 'normal'};
+      if (!JogaRecords.validLineup(payload,players.map(p=>p.id))) {
+        showToast('Lineup contains an unknown or duplicated player.'); return;
+      }
+      if (publish && state.starters.some(id => id === null)) {
+        showToast('Select all seven starters before publishing.'); return;
+      }
+      const path=(publish?'publishedLineups/':'lineupDrafts/')+id;
+      const expected=publish?(state.publishedRevision||0):(state.draftRevision||0);
+      let conflict=false;
+      try {
+        const result=await window.fbTransaction(path,current=>{
+          const revision=current?.revision||0;
+          if (revision!==expected) { conflict=true; return; }
+          return {...payload,revision:revision+1,updatedAt:Date.now()};
+        });
+        if(!result.committed) {
+          showToast(conflict?'A newer lineup exists. Reload to resolve the conflict.':'Lineup was not saved.');return;
+        }
+        const next=result.snapshot.val();
+        if(publish) {
+          state.publishedRevision=next.revision;
+          savedLineups[id]=next;
+        } else {
+          state.draftRevision=next.revision;
+          draftLineups[id]=next;
+        }
+        dirtyLineupWeeks.delete(week);
+        showToast(publish?'Lineup published for this match.':'Private lineup draft saved.');
+      } catch(error) { showToast('Lineup not saved: '+friendlyError(error)); }
     }
 
     let draggedBenchPlayerId = null;

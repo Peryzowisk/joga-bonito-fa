@@ -14,6 +14,8 @@ const artifacts=process.env.VERIFICATION_ARTIFACTS || path.join(repo,'verificati
 await fs.mkdir(artifacts,{recursive:true});
 const coachId='YLwmcJsGGTU766nGzLJTztJaZZT2', projectId='demo-joga-bonito';
 const fixtures=teamFixtures(seedSchedule), first=fixtures[0], second=fixtures[1];
+const photos=['14-taffarel','10-cafu','15-thiago-silva','04-socrates','05-romario','06-ronaldo','01-pele','09-roberto-carlos','12-neymar','02-garrincha','03-zico','11-kaka','13-dida','08-rivaldo'];
+const playersWithPortraits=seedPlayers.map((p,i)=>({...p,photo:'./assets/avatars/'+photos[i]+'.jpg'}));
 const responses=Object.fromEntries(Array.from({length:7},(_,i)=>[i+1,'going']));responses[8]='no';responses[9]='maybe';
 const env=await initializeTestEnvironment({projectId:projectId+'-default-rtdb',database:{host:'127.0.0.1',port:9000}});
 const password='demo-test-only-123';
@@ -25,14 +27,14 @@ async function createUser(localId,email){
 await createUser(coachId,'coach@example.test');
 await createUser('player1','player@example.test');
 await env.withSecurityRulesDisabled(async context=>set(ref(context.database(),'jogaBonitoFA'),{
-  scheduleData:seedSchedule,players:seedPlayers,userPlayers:{player1:'1'},rsvpsByMatch:{[first.id]:responses,[second.id]:responses}
+  scheduleData:seedSchedule,players:playersWithPortraits,userPlayers:{player1:'1'},rsvpsByMatch:{[first.id]:responses,[second.id]:responses}
 }));
 const server=http.createServer(async(req,res)=>{
   try {
     const file=path.resolve(repo,'.'+new URL(req.url,'http://localhost').pathname.replace(/^\/$/,'/index.html'));
     if(!file.startsWith(repo)||file.includes('node_modules')){res.writeHead(404).end();return;}
     const body=await fs.readFile(file);
-    res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html'}).end(body);
+    res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.jpg')?'image/jpeg':'text/html'}).end(body);
   } catch{res.writeHead(404).end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -79,6 +81,19 @@ async function png(page,name){
   const dest=path.join(artifacts,name);await download.saveAs(dest);
   const bytes=await fs.readFile(dest);assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);
   assert.equal(bytes.readUInt32BE(16),1080);assert.equal(bytes.readUInt32BE(20),1350);assert.ok(bytes.length>10000);
+  // Decode the downloaded PNG and compare the goalkeeper's portrait center against
+  // the JPEG itself, proving export drew the image rather than only a flat token.
+  const matches=await page.evaluate(async ({png})=>{
+    const load=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;});
+    const [exported,portrait]=await Promise.all([load('data:image/png;base64,'+png),load('./assets/avatars/14-taffarel.jpg')]);
+    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
+    const ctx=canvas.getContext('2d');ctx.drawImage(exported,0,0);
+    const sample=document.createElement('canvas');sample.width=1080;sample.height=1350;const sc=sample.getContext('2d');sc.drawImage(portrait,501,349.8,78,78);
+    const pixel=ctx.getImageData(530,379,20,20).data,expected=sc.getImageData(530,379,20,20).data;
+    let error=0;for(let i=0;i<pixel.length;i+=4)error+=Math.abs(pixel[i]-expected[i])+Math.abs(pixel[i+1]-expected[i+1])+Math.abs(pixel[i+2]-expected[i+2]);
+    return error/(20*20*3)<20;
+  },{png:bytes.toString('base64')});
+  assert.ok(matches,'exported PNG must contain the selected goalkeeper portrait pixels');
   return dest;
 }
 try{
@@ -88,6 +103,10 @@ try{
   await page.waitForFunction(()=>document.getElementById('user-role-indicator').textContent.includes('COACH'));
   await page.getByRole('button',{name:'Open tactics board'}).click();
   await page.locator('#tactics-unavailable-container').getByText('Casemiro').waitFor();
+  await page.waitForFunction(()=>[...document.querySelectorAll('#pitch-tokens-container img.player-avatar-photo')].length===7&&[...document.querySelectorAll('#pitch-tokens-container img.player-avatar-photo')].every(img=>img.complete&&img.naturalWidth===272));
+  assert.equal(await page.locator('#pitch-tokens-container .player-avatar-number').count(),7);
+  assert.match(await page.locator('#pitch-tokens-container .player-avatar-number').first().innerText(),/#1/);
+  await page.waitForFunction(()=>document.querySelector('#tactics-unavailable-container img.player-avatar-photo')?.naturalWidth===272);
   await page.locator('#formation-select').selectOption('3-2-1');
   const keeperBefore=await page.locator('#pitch-tokens-container > div').first().getAttribute('style');
   await page.getByRole('button',{name:'Swap Sides'}).click();
@@ -128,11 +147,15 @@ try{
   const {context:mobile,page:phone}=await createContext({width:390,height:844});
   await phone.locator('#matchday-content').getByText('Published lineup').waitFor();
   assert.match(await phone.locator('#matchday-content').innerText(),/Marcus Silva/);
+  await phone.waitForFunction(()=>[...document.querySelectorAll('#matchday-content img.player-avatar-photo')].length===7&&[...document.querySelectorAll('#matchday-content img.player-avatar-photo')].every(img=>img.complete&&img.naturalWidth===272));
+  assert.equal(await phone.locator('#matchday-content .player-avatar-number').count(),7);
   await noPageOverflow(phone,'mobile dashboard');
   await phone.screenshot({path:path.join(artifacts,'mobile-matchday.png'),fullPage:true});
   await phone.getByRole('button',{name:'Open tactics board'}).click();
   await phone.locator('#lineup-state').getByText('Published lineup').waitFor();
   await noPageOverflow(phone,'mobile tactics');
+  await phone.waitForFunction(()=>[...document.querySelectorAll('#pitch-tokens-container img.player-avatar-photo')].length===7&&[...document.querySelectorAll('#pitch-tokens-container img.player-avatar-photo')].every(img=>img.complete&&img.naturalWidth===272));
+  assert.equal(await phone.locator('#pitch-tokens-container .player-avatar-number').count(),7);
   const overlaps=await phone.locator('.tactics-token-caption').evaluateAll(els=>{
     const boxes=els.map(el=>el.getBoundingClientRect());
     return boxes.some((a,i)=>boxes.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top));

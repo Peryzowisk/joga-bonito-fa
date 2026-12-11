@@ -21,3 +21,29 @@
   .tactics-token-caption { width: 60px; max-width: 60px; font-size: 8px; }
   .tactics-role-status { font-size: 7px; }
 }
+
+/* Number badges stay readable even when portraits are small or unavailable. */
+.player-avatar {
+  position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; border-radius: 50%; border: 2px solid #facc15;
+  background: #facc15; color: #0f172a; font-weight: 900; box-shadow: 0 2px 6px #0005;
+}
+.player-avatar-keeper { background: #38bdf8; border-color: #38bdf8; }
+.player-avatar-pitch { width: 48px; height: 48px; }
+.player-avatar-row { width: 40px; height: 40px; }
+.player-avatar-pool { width: 34px; height: 34px; }
+.player-avatar-photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.player-avatar-fallback { font-size: 15px; line-height: 1; }
+.player-avatar-number {
+  position: absolute; bottom: -3px; right: -4px; min-width: 20px; padding: 1px 3px;
+  height: 17px; line-height: 13px; border-radius: 5px; border: 1px solid #facc15;
+  background: #0f172a; color: #f8fafc; font-size: 10px; font-weight: 900; z-index: 1;
+  text-align: center; white-space: nowrap;
+}
+.player-avatar-keeper .player-avatar-number { border-color: #38bdf8; }
+.player-avatar-empty { background: #1e293b; color: #64748b; border: 1px dashed #475569; box-shadow: none; }
+@media (max-width: 639px) {
+  .player-avatar-pitch { width: 36px; height: 36px; }
+  .player-avatar-pitch .player-avatar-number { min-width: 18px; height: 15px; line-height: 11px; font-size: 9px; }
+  .player-avatar-row { width: 34px; height: 34px; }
+}

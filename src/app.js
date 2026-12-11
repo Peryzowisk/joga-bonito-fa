@@ -1,3 +1,4 @@
+import {playerAvatarMarkup} from './player-avatar.js';
 import {renderSchedule as renderScheduleView} from './schedule-view.js';
 import {renderHubFixtures as renderHub} from './rsvp-view.js';
 import {seedPlayers,seedSchedule} from './seed.js';
@@ -681,9 +682,7 @@ function computeStandings() {
                  onclick="onPitchSlotClick(${idx})"
                  ondragover="event.preventDefault()"
                  ondrop="onPitchDrop(event, ${idx})">
-              <div class="tactics-token-circle w-12 h-12 rounded-full ${isSelected ? 'ring-4 ring-yellow-300 scale-110' : ''} ${player ? (pos.role==='GK'?'bg-sky-400 text-slate-950':'bg-yellow-400 text-slate-950') : 'bg-slate-800/80 text-slate-400 border-2 border-dashed border-slate-600'} font-black text-xs flex items-center justify-center shadow-2xl transition-all relative">
-                ${player ? '#' + esc(player.number) : pos.role}
-              </div>
+              ${player ? playerAvatarMarkup(player,esc,{variant:'pitch',role:pos.role,selected:isSelected}) : `<div class="tactics-token-circle w-12 h-12 rounded-full ${isSelected?'ring-4 ring-yellow-300 scale-110':''} bg-slate-800/80 text-slate-400 border-2 border-dashed border-slate-600 font-black text-xs flex items-center justify-center shadow-2xl transition-all relative">${pos.role}</div>`}
               <div class="tactics-token-caption bg-slate-950/90 text-yellow-300 border border-yellow-500/40 text-[10px] font-extrabold rounded-md mt-1 shadow" title="${player?esc(player.name):'Open slot'}">
                 <span class="tactics-name">${player ? esc(player.name) : 'Open slot'}</span>
                 <span class="tactics-role-status">${pos.role} · ${player?RSVP[rsvpStatus(rsvps[player.id])]:'Empty'}</span>
@@ -695,7 +694,7 @@ function computeStandings() {
       }
 
       const unavailable=document.getElementById('tactics-unavailable-container');
-      if(unavailable) unavailable.innerHTML=players.filter(p=>rsvpStatus(rsvps[p.id])==='no').map(p=>`<p class="text-xs text-slate-300 bg-slate-950 p-2 rounded-lg">#${esc(p.number)} · ${esc(p.name)} ${state.starters.includes(p.id)?'· currently selected':''}</p>`).join('')||'<p class="text-xs text-slate-500">None</p>';
+      if(unavailable) unavailable.innerHTML=players.filter(p=>rsvpStatus(rsvps[p.id])==='no').map(p=>`<div class="flex items-center gap-2 text-xs text-slate-300 bg-slate-950 p-2 rounded-lg">${playerAvatarMarkup(p,esc,{variant:'pool'})}<span>${esc(p.name)} ${state.starters.includes(p.id)?'· currently selected':''}</span></div>`).join('')||'<p class="text-xs text-slate-500">None</p>';
       const benchContainer = document.getElementById('tactics-bench-container');
       if (benchContainer) {
         let html = '';
@@ -725,7 +724,7 @@ function computeStandings() {
                    ondragstart="onBenchDragStart(event, ${p.id})"
                    onclick="onBenchItemClick(${p.id})">
                 <div class="flex items-center gap-2">
-                  <span class="w-6 h-6 rounded-full bg-yellow-500/20 text-yellow-400 font-extrabold text-[10px] flex items-center justify-center">#${esc(p.number)}</span>
+                  ${playerAvatarMarkup(p,esc,{variant:'pool'})}
                   <div>
                     <p class="font-bold text-white">${esc(p.name)}</p>
                     <p class="text-[9px] text-slate-400">${esc(p.position)}</p>

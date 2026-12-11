@@ -1450,29 +1450,41 @@
       }).join('');
     }
 
-    function updateMatchScore(weekNum, slotNum, homeScoreVal, awayScoreVal) {
-      verifyAdminAction(() => {
-        const weekObj = scheduleData.find(w => w.week === weekNum);
-        const matchObj = weekObj?.matches.find(m => m.slot === slotNum);
-        if (!matchObj) return;
-        let homeScore, awayScore;
-        try {
-          homeScore = JogaCore.validatedScoreInput(homeScoreVal);
-          awayScore = JogaCore.validatedScoreInput(awayScoreVal);
-        } catch (error) { showToast(error.message); return; }
-        if ((homeScore === null) !== (awayScore === null)) {
-          showToast('Enter both scores, or clear both to mark the game unplayed.');
-          return;
-        }
-        if (homeScore !== null && !JogaCore.playedByDate(weekObj.date)) {
-          showToast('A future fixture cannot have a completed result.');
-          return;
-        }
-        matchObj.homeScore = homeScore;
-        matchObj.awayScore = awayScore;
-        matchObj.status = homeScore === null ? 'scheduled' : 'completed';
-        saveRemote('scheduleData', scheduleData, `Week ${weekNum} score saved.`, () => computeStandings());
-      });
+
+    async function updateMatchScore(weekNum, slotNum, homeScoreVal, awayScoreVal) {
+      if (!isAdminAuthenticated) { showToast('Coach login required.'); return; }
+      let homeScore, awayScore;
+      try {
+        homeScore=JogaCore.validatedScoreInput(homeScoreVal);
+        awayScore=JogaCore.validatedScoreInput(awayScoreVal);
+      } catch(e) { showToast(e.message);return; }
+      if ((homeScore===null)!==(awayScore===null)) {showToast('Enter both scores or clear both.');return;}
+      const fixture=JogaRecords.findMatchPath(serverCache.scheduleData,weekNum,slotNum);
+      if (!fixture) {showToast('Live fixture not found. Reload.');return;}
+      if(homeScore!==null&&!JogaCore.playedByDate(fixture.week.date)) {
+        showToast('Future match results cannot be entered.');return;
+      }
+      let conflict=false;
+      try {
+        const expected=[fixture.match.homeScore??null,fixture.match.awayScore??null];
+        const result=await window.fbTransaction(fixture.path,current=>{
+          if(!current ||
+              (current.homeScore??null)!==expected[0] ||
+              (current.awayScore??null)!==expected[1] ||
+              (current.id||null)!==(fixture.match.id||null)) {conflict=true;return;}
+          const next={...current,status:homeScore===null?'scheduled':'completed'};
+          if(homeScore===null) {delete next.homeScore;delete next.awayScore;}
+          else {next.homeScore=homeScore;next.awayScore=awayScore;}
+          return next;
+        });
+        if(!result.committed) {showToast(conflict?'Match changed elsewhere. Reload before editing.':'Score save cancelled.');return;}
+        showToast('Score saved for this match.');
+      } catch(e) {showToast('Not saved: '+friendlyError(e));}
+    }
+    function saveMatchScoreFromFields(week,slot) {
+      const h=document.getElementById('home-score-'+week+'-'+slot);
+      const a=document.getElementById('away-score-'+week+'-'+slot);
+      if(h&&a)updateMatchScore(week,slot,h.value,a.value);
     }
 
     // --- Standings ---

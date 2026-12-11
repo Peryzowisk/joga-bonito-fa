@@ -146,6 +146,8 @@ try{
   assert.equal(stats[1].participation,'played');assert.equal(stats[1].assists,1);assert.equal(stats[2].participation,'attended');
   await page.locator('#nav-analytics').click();
   await page.getByText('Player performance & attendance').waitFor();
+  await page.waitForFunction(()=>{const rows=[...document.querySelectorAll('.analytics-player-profile')];return rows.length===14&&rows.every(r=>r.querySelector('img.player-avatar-photo')?.naturalWidth===272&&r.querySelector('.player-avatar-number')?.textContent.startsWith('#'));});
+  assert.equal(await page.locator('.analytics-player-profile .player-avatar-number').count(),14);
   await page.screenshot({path:path.join(artifacts,'desktop-analytics.png'),fullPage:true});
   const {context:mobile,page:phone}=await createContext({width:390,height:844});
   await phone.locator('#matchday-content').getByText('Published lineup').waitFor();
@@ -172,6 +174,8 @@ try{
   await phone.setViewportSize({width:390,height:844});
   await phone.locator('#mob-nav-analytics').click();
   await noPageOverflow(phone,'mobile analytics');
+  await phone.waitForFunction(()=>{const rows=[...document.querySelectorAll('.analytics-player-profile')];return rows.length===14&&rows.every(r=>r.querySelector('img.player-avatar-photo')?.naturalWidth===272);});
+  assert.equal(await phone.locator('.analytics-player-profile .player-avatar-number').count(),14);
   await phone.screenshot({path:path.join(artifacts,'mobile-analytics.png'),fullPage:true});
   await login(phone,'player@example.test');
   await phone.waitForFunction(()=>document.getElementById('user-role-indicator').textContent.includes('Signed in as'));

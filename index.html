@@ -1336,15 +1336,27 @@
       });
     }
     async function migrateFixtureIds() {
-      if(!isAdminAuthenticated) {showToast('Coach access required.');return;}
-      if(!confirm('Persist stable IDs for each match? Existing scores and RSVPs remain unchanged.'))return;
+      if (!isAdminAuthenticated) { showToast('Coach access required.'); return; }
+      if (!confirm('Migrate stable IDs and copy existing week-based RSVPs? A backup is recommended. No old records will be deleted.')) return;
       try {
-        const result=await window.fbTransaction('scheduleData',current=>{
-          if(!current)return;
+        // Run this only when needed. The transaction never changes existing match IDs.
+        const result=await window.fbTransaction('scheduleData', current => {
+          if (!current) return;
           return JogaRecords.assignMatchIds(current);
         });
-        showToast(result.committed?'Match IDs saved.':'Schedule migration cancelled.');
-      }catch(e){showToast('Migration failed: '+friendlyError(e));}
+        if (!result.committed) { showToast('No schedule found; migration cancelled.'); return; }
+        const migrated=JogaRecords.assignMatchIds(result.snapshot.val());
+        for (const w of Object.values(migrated)) {
+          for (const m of Object.values(w.matches || {})) {
+            if (m.home !== 'Joga Bonito' && m.away !== 'Joga Bonito') continue;
+            const legacy=matchRSVPs[w.week] || {};
+            const receipt=await window.fbTransaction('matchRSVPs/' + m.id, old =>
+              JogaRecords.migrateResponses(old, legacy));
+            if (!receipt.committed) throw Error('Could not migrate RSVP for ' + m.id);
+          }
+        }
+        showToast('Match IDs and historical RSVPs migrated successfully.');
+      } catch (e) { showToast('Migration incomplete: ' + friendlyError(e)); }
     }
 
     function renderDashboardRSVPTracker() {

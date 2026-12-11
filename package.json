@@ -4,7 +4,14 @@
   "type": "module",
   "scripts": {
     "build:css": "tailwindcss -i src/input.css -o assets/tailwind.css --minify",
-    "test": "node --test"
+    "test": "node --test",
+    "test:integration": "firebase emulators:exec --project demo-joga-bonito --config verification/firebase.json 'node verification/firebase-checks.js && node verification/browser-checks.js'"
   },
-  "devDependencies": {"tailwindcss": "3.4.17"}
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "3.0.2",
+    "firebase": "10.8.0",
+    "firebase-tools": "14.27.0",
+    "playwright-core": "1.51.1",
+    "tailwindcss": "3.4.17"
+  }
 }

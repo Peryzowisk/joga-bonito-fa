@@ -24,8 +24,8 @@ export function downloadLineupImage(data,filename='joga-bonito-lineup.png') {
     c.beginPath();c.arc(px,py,40,0,Math.PI*2);c.fillStyle=slot.role==='GK'?'#38bdf8':'#facc15';c.fill();
     text('#'+slot.number,px,py,28,'#0f172a');
     text(slot.role,px,py-59,21,'#fff');
-    c.fillStyle='#0b132be8';c.fillRect(px-115,py+47,230,37);
-    c.fillStyle='#fff';c.font='bold 22px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(slot.name,px,py+65,218);
+    c.fillStyle='#0b132be8';c.fillRect(px-90,py+47,180,37);
+    c.fillStyle='#fff';c.font='bold 22px Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(slot.name,px,py+65,168);
   }
   text('JOGA BONITO  •  7v7',540,1306,25,'#cbd5e1');
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>{

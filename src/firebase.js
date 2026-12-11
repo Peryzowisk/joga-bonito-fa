@@ -1,8 +1,8 @@
 import './app.js';
 
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, set, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getDatabase, ref, set, update, onValue, runTransaction, connectDatabaseEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
     const COACH_UID = "YLwmcJsGGTU766nGzLJTztJaZZT2";   // must match database.rules.json
 
@@ -17,9 +17,18 @@ import './app.js';
       measurementId: "G-LSS4X18XL9"
     };
 
-    const app = initializeApp(firebaseConfig);
+    // Explicitly opt in only on localhost. Never connect a demo test session to production.
+    const useEmulators = ['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('emulator') === '1';
+    const app = initializeApp(useEmulators ? {
+      apiKey: 'demo-joga-bonito', authDomain: 'demo-joga-bonito.firebaseapp.com',
+      databaseURL: 'https://demo-joga-bonito-default-rtdb.firebaseio.com', projectId: 'demo-joga-bonito'
+    } : firebaseConfig);
     const db = getDatabase(app);
     const auth = getAuth(app);
+    if (useEmulators) {
+      connectDatabaseEmulator(db, '127.0.0.1', 9000);
+      connectAuthEmulator(auth, 'http://127.0.0.1:9099', {disableWarnings:true});
+    }
     const P = (path) => ref(db, 'jogaBonitoFA/' + path);
     window.fbOnValue = (path, ok, fail) => onValue(P(path), ok, fail);   // returns an unsubscribe function
     window.fbUpdate = (changes) => update(P(""),changes);

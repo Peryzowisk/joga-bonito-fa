@@ -66,3 +66,19 @@ The Analytics tab uses entered past fixture results (not official verification) 
 The new path `matchStatsById/{matchId}/{playerId}` stores goals, assists and participation. Individual changed fields are written atomically and overlay the legacy `matchPlayerStats/{week}` values using the original fixture mapping. The updated Firebase rules fragment includes this path, so apply the same staging/rollout checklist before deployment. Do not use the old client to change the legacy stats at cutover. Playoff projections and qualification highlighting are disabled because neither qualification rules nor official league results have been independently verified.
 
 Additional verification: on a staging match, mark one person Played and another Attended but did not play, check known/unknown counts and per-appearance rates, reschedule the fixture and confirm stats stay attached to the match ID. Export a published and a draft lineup and inspect the PNG labels and goalkeeper marker. Verify the landing page on a phone and desktop.
+
+### Repeatable integration verification
+
+With Node.js 22+, Java 21, and Chromium installed:
+
+```sh
+npm ci --ignore-scripts
+npx playwright-core install chromium
+npm test
+npm run build:css
+npm run test:integration
+```
+
+The integration command starts an isolated `demo-joga-bonito` Firebase Auth/Realtime Database emulator, loads synthetic records, tests permissions and concurrent writes, then exercises actual Chromium desktop and mobile views. Set `BROWSER_EXECUTABLE` to an installed Chromium browser if desired. The browser test checks save/publish/reload, match identity, participation, own-player RSVP access, layout overflow and exported PNG dimensions. Screenshots and exports are written to `verification/artifacts/` (ignored by Git). The localhost-only `?emulator=1` option is used for these tests; it never targets the production project.
+
+`verification/database.rules.json` combines the existing legacy rules and the new additive rule fragment for testing. The production transition initially keeps the previous rules intact, avoiding an outage while the new client rolls out. Once the new client is deployed, disable legacy write access as part of cutover so older clients cannot change the migration baseline. Do not deploy the verification emulator configuration directly to production.

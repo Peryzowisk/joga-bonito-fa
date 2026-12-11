@@ -1,2 +1,6 @@
 node_modules/
 .DS_Store
+
+# Local emulator logs and visual test artifacts
+*-debug.log
+verification/artifacts/

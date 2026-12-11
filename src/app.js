@@ -681,12 +681,13 @@ function computeStandings() {
                  onclick="onPitchSlotClick(${idx})"
                  ondragover="event.preventDefault()"
                  ondrop="onPitchDrop(event, ${idx})">
-              <div class="w-12 h-12 rounded-full ${isSelected ? 'ring-4 ring-yellow-300 scale-110' : ''} ${player ? (pos.role==='GK'?'bg-sky-400 text-slate-950':'bg-yellow-400 text-slate-950') : 'bg-slate-800/80 text-slate-400 border-2 border-dashed border-slate-600'} font-black text-xs flex items-center justify-center shadow-2xl transition-all relative">
+              <div class="tactics-token-circle w-12 h-12 rounded-full ${isSelected ? 'ring-4 ring-yellow-300 scale-110' : ''} ${player ? (pos.role==='GK'?'bg-sky-400 text-slate-950':'bg-yellow-400 text-slate-950') : 'bg-slate-800/80 text-slate-400 border-2 border-dashed border-slate-600'} font-black text-xs flex items-center justify-center shadow-2xl transition-all relative">
                 ${player ? '#' + esc(player.number) : pos.role}
               </div>
-              <span class="bg-slate-950/90 text-yellow-300 border border-yellow-500/40 text-[10px] font-extrabold px-2 py-0.5 rounded-md mt-1 shadow whitespace-nowrap">
-                ${pos.role} · ${player ? esc(player.name)+' · '+RSVP[rsvpStatus(rsvps[player.id])] : 'Open'}
-              </span>
+              <div class="tactics-token-caption bg-slate-950/90 text-yellow-300 border border-yellow-500/40 text-[10px] font-extrabold rounded-md mt-1 shadow" title="${player?esc(player.name):'Open slot'}">
+                <span class="tactics-name">${player ? esc(player.name) : 'Open slot'}</span>
+                <span class="tactics-role-status">${pos.role} · ${player?RSVP[rsvpStatus(rsvps[player.id])]:'Empty'}</span>
+              </div>
               ${player&&isAdminAuthenticated?`<button onclick="event.stopPropagation(); removeStarter(${idx})" class="text-[10px] bg-slate-950 text-slate-300 rounded px-1" aria-label="Remove starter">Remove</button>`:''}
             </div>
           `;

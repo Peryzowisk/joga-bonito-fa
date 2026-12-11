@@ -5,15 +5,15 @@
     "jogaBonitoFA": {
       "scheduleData": {
         ".read": true,
-        ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'"
+        ".write": false
       },
       "players": {
         ".read": true,
-        ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'"
+        ".write": false
       },
       "matchPlayerStats": {
         ".read": true,
-        ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'"
+        ".write": false
       },
       "userPlayers": {
         "$uid": {
@@ -24,13 +24,7 @@
       },
       "rsvps": {
         ".read": true,
-        ".write": "auth != null && auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2'",
-        "$week": {
-          "$playerId": {
-            ".write": "auth != null && (auth.uid === 'YLwmcJsGGTU766nGzLJTztJaZZT2' || root.child('jogaBonitoFA/userPlayers/' + auth.uid).val() === $playerId)",
-            ".validate": "newData.isString() && (newData.val() === 'going' || newData.val() === 'maybe' || newData.val() === 'no')"
-          }
-        }
+        ".write": false
       },
       "matchesById": {
         ".read": true,

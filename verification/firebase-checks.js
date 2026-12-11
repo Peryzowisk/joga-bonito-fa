@@ -25,6 +25,8 @@ try {
   for(const p of ['scheduleData','players','matchesById','playersById','rsvpsByMatch','publishedLineups','matchStatsById']) await assertSucceeds(get(path(guest,p)));
   await assertFails(get(path(guest,'lineupDrafts'))); await assertFails(get(path(p1,'lineupDrafts')));
   await assertSucceeds(get(path(coach,'lineupDrafts')));
+  for(const legacy of ['scheduleData','players','matchPlayerStats','rsvps']) await assertFails(set(path(coach,legacy),{blocked:true}));
+  await assertFails(set(path(p1,'rsvps/1/1'),'going'));
   await assertSucceeds(set(path(p1,'rsvpsByMatch/'+first.id+'/1'),'going'));
   await assertSucceeds(set(path(p1,'rsvpsByMatch/'+first.id+'/1'),'unanswered'));
   await assertSucceeds(set(path(p1,'rsvpsByMatch/'+first.id+'/1'),'going'));

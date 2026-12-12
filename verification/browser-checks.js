@@ -34,7 +34,7 @@ const server=http.createServer(async(req,res)=>{
     const file=path.resolve(repo,'.'+new URL(req.url,'http://localhost').pathname.replace(/^\/$/,'/index.html'));
     if(!file.startsWith(repo)||file.includes('node_modules')){res.writeHead(404).end();return;}
     const body=await fs.readFile(file);
-    res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.jpg')?'image/jpeg':'text/html'}).end(body);
+    res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.jpg')?'image/jpeg':file.endsWith('.png')?'image/png':'text/html'}).end(body);
   } catch{res.writeHead(404).end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -59,6 +59,7 @@ async function createContext(viewport){
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(appURL,{waitUntil:'domcontentloaded'});
   await page.locator('#matchday-content').getByText('Starting seven').waitFor();
+  await page.waitForFunction(()=>document.getElementById('team-shield')?.naturalWidth===640&&document.querySelector('[data-team-shield]')?.naturalWidth===640);
   await page.waitForFunction(()=>document.getElementById('user-role-indicator').textContent.includes('Guest'));
   await page.locator('#matchday-select').selectOption(first.id);
   await page.locator('#matchday-content').getByText('Seven confirmed').waitFor();
@@ -85,15 +86,24 @@ async function png(page,name){
   // the JPEG itself, proving export drew the image rather than only a flat token.
   const matches=await page.evaluate(async ({png})=>{
     const load=src=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;});
-    const [exported,portrait]=await Promise.all([load('data:image/png;base64,'+png),load('./assets/avatars/14-taffarel.jpg')]);
+    const [exported,portrait,shield]=await Promise.all([load('data:image/png;base64,'+png),load('./assets/avatars/14-taffarel.jpg'),load('./assets/brand/joga-bonito-shield.png')]);
     const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
     const ctx=canvas.getContext('2d');ctx.drawImage(exported,0,0);
     const sample=document.createElement('canvas');sample.width=1080;sample.height=1350;const sc=sample.getContext('2d');sc.drawImage(portrait,501,349.8,78,78);
     const pixel=ctx.getImageData(530,379,20,20).data,expected=sc.getImageData(530,379,20,20).data;
     let error=0;for(let i=0;i<pixel.length;i+=4)error+=Math.abs(pixel[i]-expected[i])+Math.abs(pixel[i+1]-expected[i+1])+Math.abs(pixel[i+2]-expected[i+2]);
-    return error/(20*20*3)<20;
+    // The official shield is also drawn into its dedicated header column.
+    const logoCanvas=document.createElement('canvas');logoCanvas.width=1080;logoCanvas.height=1350;
+    const lc=logoCanvas.getContext('2d');lc.fillStyle='#0b132b';lc.fillRect(0,0,1080,1350);lc.drawImage(shield,42,36,192,192);
+    const actualLogo=ctx.getImageData(42,36,192,192).data,wantedLogo=lc.getImageData(42,36,192,192).data;
+    let logoError=0,changed=0;
+    for(let i=0;i<actualLogo.length;i+=4){
+      logoError+=Math.abs(actualLogo[i]-wantedLogo[i])+Math.abs(actualLogo[i+1]-wantedLogo[i+1])+Math.abs(actualLogo[i+2]-wantedLogo[i+2]);
+      if(Math.abs(actualLogo[i]-11)+Math.abs(actualLogo[i+1]-19)+Math.abs(actualLogo[i+2]-43)>50)changed++;
+    }
+    return error/(20*20*3)<20&&logoError/(192*192*3)<8&&changed>2000;
   },{png:bytes.toString('base64')});
-  assert.ok(matches,'exported PNG must contain the selected goalkeeper portrait pixels');
+  assert.ok(matches,'exported PNG must contain the selected goalkeeper portrait and official shield pixels');
   return dest;
 }
 try{

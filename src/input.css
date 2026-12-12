@@ -47,3 +47,78 @@
   .player-avatar-pitch .player-avatar-number { min-width: 18px; height: 15px; line-height: 11px; font-size: 9px; }
   .player-avatar-row { width: 34px; height: 34px; }
 }
+
+/* Brazil national-colors theme — applies only to app content, not the navigation or pitch. */
+.brazil-theme {
+  --brazil-green: #009c3b;
+  --brazil-yellow: #fedd00;
+  --brazil-soft-yellow: #fff5b5;
+  --brazil-navy: #0b132b;
+  --brazil-ink: #172033;
+  --brazil-border: #c7ad22;
+  --brazil-confirmed: #006b35;
+  --brazil-unavailable: #9f1239;
+  --brazil-maybe: #784500;
+  background: var(--brazil-green);
+  color: var(--brazil-navy);
+}
+.brazil-theme .app-navigation { background: var(--brazil-navy); }
+.brazil-theme :is(main,.app-dialog) { color: var(--brazil-navy); }
+.brazil-theme .app-dialog,
+.brazil-theme main :is(div,section).bg-slate-900,
+.brazil-theme #matchday-content > div:first-child {
+  background: var(--brazil-yellow);
+  border-color: var(--brazil-border);
+  box-shadow: 0 6px 16px #05392225;
+}
+.brazil-theme :is(main,.app-dialog) :is(div,section,tr).bg-slate-950,
+.brazil-theme :is(main,.app-dialog) :is(.bg-slate-950\/80,.bg-slate-950\/70,.bg-slate-950\/40) {
+  background: var(--brazil-soft-yellow);
+  border-color: var(--brazil-border);
+}
+.brazil-theme :is(main,.app-dialog) :is(.border-slate-800,.border-slate-800\/60,.border-slate-700) { border-color: var(--brazil-border); }
+.brazil-theme :is(main,.app-dialog) :is(.divide-slate-800,.divide-slate-800\/60) > :not([hidden]) ~ :not([hidden]) { border-color: #c7ad2260; }
+.brazil-theme :is(main,.app-dialog) :is(.text-white,.text-slate-200,.text-slate-300,.text-slate-400,.text-slate-500) { color: var(--brazil-navy); }
+.brazil-theme :is(main,.app-dialog) :is(.text-yellow-300,.text-yellow-400,.text-amber-400) { color: var(--brazil-maybe); }
+.brazil-theme :is(main,.app-dialog) :is(.text-emerald-300,.text-emerald-400) { color: var(--brazil-confirmed); }
+.brazil-theme :is(main,.app-dialog) :is(.text-red-400,.text-rose-400) { color: var(--brazil-unavailable); }
+.brazil-theme :is(main,.app-dialog) :is(.text-blue-400,.text-sky-300) { color: #075985; }
+.brazil-theme :is(main,.app-dialog) :is(.bg-emerald-500\/10) { background: #c4e7a0; }
+.brazil-theme :is(main,.app-dialog) :is(.bg-sky-500\/20) { background: #b9e6fc; }
+.brazil-theme :is(main,.app-dialog) :is(.bg-red-500\/10,.bg-rose-500\/10) { background: #ffdad8; }
+.brazil-theme :is(main,.app-dialog) :is(.bg-yellow-500\/10,.bg-yellow-400\/10) { background: #fff0a2; }
+.brazil-theme main #view-standings tbody .bg-yellow-500\/10 { background: #fff5b5; }
+.brazil-theme :is(main,.app-dialog) :is(.bg-slate-800,.bg-slate-700,.bg-slate-600) { background: var(--brazil-navy); color: #fff; }
+.brazil-theme :is(main,.app-dialog) span.bg-slate-900 { background: var(--brazil-navy); color: #fff; }
+.brazil-theme :is(main,.app-dialog) :is(button,select,input,textarea).bg-slate-900,
+.brazil-theme :is(main,.app-dialog) :is(button,select,input,textarea).bg-slate-950 {
+  background: var(--brazil-navy); color: #fff; border-color: #40516b;
+}
+.brazil-theme :is(main,.app-dialog) :is(input,select,textarea) {
+  color-scheme: dark; accent-color: var(--brazil-green);
+}
+.brazil-theme :is(main,.app-dialog) :is(input,textarea)::placeholder { color: #cbd5e1; }
+.brazil-theme :is(main,.app-dialog) button.bg-yellow-500 { background: var(--brazil-confirmed); color: #fff; }
+.brazil-theme :is(main,.app-dialog) button.bg-yellow-500:hover { background: #00582b; color: #fff; }
+.brazil-theme :is(main,.app-dialog) :is(.bg-emerald-600,.bg-blue-600,.bg-red-600,.bg-rose-600,.bg-yellow-600) { color: #fff; }
+.brazil-theme :is(main,.app-dialog) .bg-emerald-600 { background: var(--brazil-confirmed); }
+.brazil-theme :is(main,.app-dialog) .bg-red-600 { background: #a31b36; }
+.brazil-theme :is(main,.app-dialog) .bg-rose-600 { background: #a31b36; }
+.brazil-theme :is(main,.app-dialog) .bg-yellow-600 { background: #855000; }
+.brazil-theme :is(main,.app-dialog) button.bg-slate-800:hover { background: #26364d; color: #fff; }
+.brazil-theme .hub-player-card button.bg-slate-900 {
+  background: #f0df79; color: var(--brazil-navy); border: 1px solid #c7ad22;
+}
+.brazil-theme .hub-player-card button.bg-slate-900:hover { background: #e4c94d; color: var(--brazil-navy); }
+.brazil-theme :is(main,.app-dialog) :is(button,input,select,textarea):focus-visible { outline: 3px solid #075985; outline-offset: 2px; }
+.brazil-theme #view-dashboard > div:first-child h2,
+.brazil-theme #view-analytics > div:first-child h2 { color: #fff; }
+.brazil-theme :is(#view-dashboard,#view-analytics) > div:first-child :is(p,label) { color: #061e17; }
+.brazil-theme #matchday-content .bg-slate-800.text-slate-200 { color: #fff; }
+.brazil-theme #tactical-pitch { border-color: var(--brazil-yellow); background: #065f46; }
+.brazil-theme #tactical-pitch .tactics-token-caption { background: #0b132b; color: #facc15; border-color: #facc15; }
+.brazil-theme #tactical-pitch .tactics-token-circle.bg-slate-800\/80 { background: #0b132b; color: #fff; border-color: #facc15; }
+.brazil-theme :is(main,.app-dialog) .player-avatar-number { background: #0b132b; color: #fff; }
+/* Preserve data-status colors and a dark scrim while sharing yellow modal cards. */
+.brazil-theme [id^="modal-"].fixed { background: #0b132bd9; }
+.brazil-theme .app-dialog { background: var(--brazil-yellow); color: var(--brazil-navy); }

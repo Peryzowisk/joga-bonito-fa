@@ -67,6 +67,7 @@ async function createContext(viewport){
 }
 async function login(page,email){
   await page.locator('#admin-auth-btn').click();
+  assert.equal(await page.locator('#modal-admin-pin .app-dialog').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(254, 221, 0)');
   await page.locator('#admin-email-input').fill(email);
   await page.locator('#admin-pin-input').fill(password);
   await page.locator('#login-submit-btn').click();
@@ -75,6 +76,32 @@ async function noPageOverflow(page,label){
   const dimensions=await page.evaluate(()=>({viewport:window.innerWidth,width:document.documentElement.scrollWidth}));
   if(dimensions.width>dimensions.viewport+1)console.error('overflow candidates',await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(el=>[el.tagName,el.id,el.className?.toString(),Math.round(el.getBoundingClientRect().right)])));
   assert.ok(dimensions.width<=dimensions.viewport+1,`${label}: page overflows ${JSON.stringify(dimensions)}`);
+}
+// The approved national-colors theme must cover every tab without changing
+// navigation, pitch or interactive status contrast.
+async function checkBrazilTheme(page,viewportLabel){
+  const colors=await page.evaluate(()=>({body:getComputedStyle(document.body).backgroundColor,nav:getComputedStyle(document.querySelector('header')).backgroundColor}));
+  assert.deepEqual(colors,{body:'rgb(0, 156, 59)',nav:'rgb(11, 19, 43)'});
+  const tabs={dashboard:'#matchday-content > div:first-child',schedule:'#view-schedule > div:first-child',standings:'#view-standings > div:first-child',roster:'#view-roster > div:first-child',tactics:'#view-tactics > div:first-child',hub:'#view-hub > div:first-child',analytics:'#analytics-content > div:first-child > div:first-child'};
+  for(const [tab,selector] of Object.entries(tabs)){
+    await page.evaluate(tab=>window.switchTab(tab),tab);
+    const surface=page.locator(selector);await surface.waitFor();
+    assert.equal(await surface.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(254, 221, 0)',tab+' primary card must be yellow');
+    if(tab==='dashboard'){
+      const counters=page.locator('#matchday-content > div:first-child .grid.grid-cols-2 > div');
+      assert.equal(await counters.count(),4);
+      assert.ok(await counters.evaluateAll(els=>els.every(el=>getComputedStyle(el).backgroundColor==='rgb(255, 245, 181)')));
+    }
+    if(tab==='schedule'){
+      const kickoff=page.locator('#schedule-container span.bg-slate-900').first();
+      assert.equal(await kickoff.evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
+    }
+    await noPageOverflow(page,viewportLabel+' '+tab);
+    await page.screenshot({path:path.join(artifacts,viewportLabel+'-theme-'+tab+'.png'),animations:'disabled'});
+  }
+  await page.evaluate(()=>window.switchTab('tactics'));
+  assert.equal(await page.locator('#tactical-pitch').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(6, 95, 70)');
+  await page.evaluate(()=>window.switchTab('dashboard'));
 }
 async function png(page,name){
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export PNG'}).click()]);
@@ -109,6 +136,7 @@ async function png(page,name){
 try{
   const {context:desktop,page}=await createContext({width:1440,height:960});
   await noPageOverflow(page,'desktop dashboard');
+  await checkBrazilTheme(page,'desktop');
   await login(page,'coach@example.test');
   await page.waitForFunction(()=>document.getElementById('user-role-indicator').textContent.includes('COACH'));
   await page.getByRole('button',{name:'Open tactics board'}).click();
@@ -161,6 +189,7 @@ try{
   await page.screenshot({path:path.join(artifacts,'desktop-analytics.png'),fullPage:true});
   const {context:mobile,page:phone}=await createContext({width:390,height:844});
   await phone.locator('#matchday-content').getByText('Published lineup').waitFor();
+  await checkBrazilTheme(phone,'mobile');
   assert.match(await phone.locator('#matchday-content').innerText(),/Marcus Silva/);
   await phone.waitForFunction(()=>[...document.querySelectorAll('#matchday-content img.player-avatar-photo')].length===7&&[...document.querySelectorAll('#matchday-content img.player-avatar-photo')].every(img=>img.complete&&img.naturalWidth===272));
   assert.equal(await phone.locator('#matchday-content .player-avatar-number').count(),7);

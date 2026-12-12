@@ -1,4 +1,5 @@
 import {playerAvatarMarkup} from './player-avatar.js';
+import {TEAM_SHIELD_URL} from './team-brand.js';
 import {RSVP, rsvpStatus, normalizeLineup} from './model.js';
 import {parseMatchDateTime} from './schedule-view.js';
 
@@ -41,7 +42,7 @@ export function renderMatchday({schedule, players, responses, drafts, published,
     <div class="rounded-3xl overflow-hidden border border-emerald-800/60 bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 p-5 sm:p-8">
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider"><span class="text-yellow-400">${timing} · Week ${match.week}</span><span class="text-slate-300">${esc(match.date)} · ${esc(match.time)}</span></div>
       <div class="grid grid-cols-3 items-center gap-2 text-center my-7">
-        <div><div class="mx-auto mb-2 w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-emerald-700 border-2 border-yellow-300 flex items-center justify-center text-xl sm:text-2xl font-black text-yellow-300">JB</div><div class="font-black text-white text-sm sm:text-xl">Joga Bonito</div></div>
+        <div><img data-team-shield src="${TEAM_SHIELD_URL}" alt="Joga Bonito FA official shield" class="mx-auto mb-2 w-14 h-14 sm:w-20 sm:h-20 object-contain"><div class="font-black text-white text-sm sm:text-xl">Joga Bonito</div></div>
         <div class="text-slate-300"><div class="text-xs uppercase tracking-wide">Kickoff</div><div class="text-xl sm:text-3xl font-black text-white">${esc(match.time)}</div><div class="text-xs mt-1">${match.home==='Joga Bonito'?'Home':'Away'}</div></div>
         <div><div class="mx-auto mb-2 w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-slate-800 border border-slate-600 flex items-center justify-center text-xl sm:text-2xl font-black text-slate-200">${esc(match.opponent.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</div><div class="font-black text-white text-sm sm:text-xl">${esc(match.opponent)}</div></div>
       </div>
